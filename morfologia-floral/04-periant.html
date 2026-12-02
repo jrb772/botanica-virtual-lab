@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tipus de periant</title>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;600;700&display=swap");
+    * { box-sizing: border-box; }
+    body { margin: 0; background: transparent; color: #3D535D; font: clamp(16px,3.8vmin,32px) Inconsolata,monospace; }
+    main { min-height: 100dvh; display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; gap: 12px; padding: 10px; }
+    svg { width: 100%; max-height: 56dvh; }
+    aside { padding: 10px; border-top: 1px solid #3d535d55; }
+    button { font: inherit; font-size: .85em; color: inherit; background: #f7f1e8a6; border: 1.5px solid #3d535d; border-radius: 24px; padding: .4em .65em; margin: 3px; cursor: pointer; }
+    button[aria-pressed="true"] { background: #dce8ed; font-weight: 700; }
+    button:hover { background: #dce8ed; }
+    p { margin: .4em 0; line-height: 1.25; }
+    .choices { margin-bottom: .4em; }
+    #result { font-weight: 700; }
+    @media (max-aspect-ratio: 1/1) { main { display: block; min-height: 0; } }
+  </style>
+</head>
+<body>
+  <main>
+    <svg viewBox="0 0 600 390" role="img" aria-label="Flor esquemàtica amb verticils del periant modificables">
+      <defs>
+        <linearGradient id="pink" x2="1" y2="1"><stop stop-color="#ead0dc"/><stop offset="1" stop-color="#c18eaf"/></linearGradient>
+        <linearGradient id="green" x2="1" y2="1"><stop stop-color="#c5d5a5"/><stop offset="1" stop-color="#83a98a"/></linearGradient>
+        <linearGradient id="gold" x2="1" y2="1"><stop stop-color="#f8e6ae"/><stop offset="1" stop-color="#d9b36b"/></linearGradient>
+      </defs>
+      <path d="M288 320H312V380H288Z" fill="#83a98a"/>
+      <ellipse cx="300" cy="320" rx="76" ry="12" fill="url(#green)" stroke="#789378" stroke-width="2"/>
+      <g id="outer" stroke-width="2">
+        <path d="M240 320Q125 330 65 235Q180 230 240 320Z"/>
+        <path d="M360 320Q475 330 535 235Q420 230 360 320Z"/>
+      </g>
+      <g id="inner" stroke-width="2">
+        <path d="M252 315Q125 255 115 125Q215 130 252 315Z"/>
+        <path d="M348 315Q475 255 485 125Q385 130 348 315Z"/>
+      </g>
+      <g stroke="#b48b39" stroke-width="6" fill="none">
+        <path d="M265 315Q225 245 225 190M335 315Q375 245 375 190"/>
+      </g>
+      <g fill="url(#gold)" stroke="#b48b39">
+        <ellipse cx="225" cy="180" rx="12" ry="23"/>
+        <ellipse cx="375" cy="180" rx="12" ry="23"/>
+      </g>
+      <ellipse cx="300" cy="260" rx="42" ry="55" fill="url(#green)" stroke="#69866a" stroke-width="2"/>
+      <path d="M300 205V105" stroke="#69866a" stroke-width="9"/>
+      <ellipse cx="300" cy="105" rx="23" ry="8" fill="#83a98a"/>
+    </svg>
+    <aside>
+      <p><strong>Verticil extern</strong></p>
+      <div class="choices" id="outerButtons"></div>
+      <p><strong>Verticil intern</strong></p>
+      <div class="choices" id="innerButtons"></div>
+      <p id="result" aria-live="polite"></p>
+      <p id="detail"></p>
+      <button id="challenge">Nou repte</button>
+      <button id="check" hidden>Comprova</button>
+      <button id="explore" hidden>Exploració lliure</button>
+      <p id="feedback" aria-live="polite"></p>
+    </aside>
+  </main>
+  <script>
+    const types = [
+      ['Aclamídia', 'La flor no presenta periant.'],
+      ['Monoclamídia', 'La flor presenta un únic verticil del periant.'],
+      ['Diclamídia homoclamídia', 'Els dos verticils presenten peces semblants, anomenades tèpals.'],
+      ['Diclamídia heteroclamídia', 'Els dos verticils es diferencien en calze i corol·la.']
+    ];
+    const state = { outer: 'green', inner: 'pink' };
+    let target = null;
+    const options = [['none','Absent'],['green','Sepaloide'],['pink','Petaloide']];
+    for (const key of ['outer','inner']) {
+      const holder = document.getElementById(key+'Buttons');
+      for (const [value,label] of options) {
+        const button = document.createElement('button');
+        button.textContent = label;
+        button.dataset.value = value;
+        button.onclick = () => { state[key] = value; render(); };
+        holder.append(button);
+      }
+    }
+    function classify() {
+      const n = Number(state.outer !== 'none') + Number(state.inner !== 'none');
+      if (n < 2) return n;
+      if (state.outer === state.inner) return 2;
+      if (state.outer === 'green' && state.inner === 'pink') return 3;
+      return -1;
+    }
+    function render() {
+      for (const key of ['outer','inner']) {
+        const group = document.getElementById(key);
+        const value = state[key];
+        group.style.display = value === 'none' ? 'none' : '';
+        group.setAttribute('fill', 'url(#'+value+')');
+        group.setAttribute('stroke', value === 'green' ? '#789378' : '#98788e');
+        document.querySelectorAll('#'+key+'Buttons button').forEach(b =>
+          b.setAttribute('aria-pressed', String(b.dataset.value === value)));
+      }
+      const i = classify();
+      document.getElementById('result').textContent = target === null
+        ? (i < 0 ? 'Configuració no prevista en aquest model' : types[i][0])
+        : 'Construeix una flor '+types[target][0].toLowerCase()+'.';
+      document.getElementById('detail').textContent = target === null && i >= 0 ? types[i][1] : '';
+      document.getElementById('feedback').textContent = '';
+      document.getElementById('check').hidden = target === null;
+      document.getElementById('explore').hidden = target === null;
+    }
+    document.getElementById('challenge').onclick = () => {
+      target = Math.floor(Math.random()*types.length);
+      state.outer = 'none';
+      state.inner = 'none';
+      render();
+    };
+    document.getElementById('check').onclick = () => {
+      document.getElementById('feedback').textContent = classify() === target
+        ? 'Correcte! '+types[target][1]
+        : 'Revisa el nombre de verticils i si les seves peces són semblants o diferenciades.';
+    };
+    document.getElementById('explore').onclick = () => { target = null; render(); };
+    render();
+  </script>
+</body>
+</html>
