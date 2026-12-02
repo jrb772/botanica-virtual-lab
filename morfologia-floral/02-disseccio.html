@@ -211,7 +211,7 @@
   </script>
 <script>
 window.flower3DState=()=>view==='flower'?{kind:'flower',exploded,stam:10,gyn:'sync'}:view==='stamen'||view==='anther'?{kind:view,view:view==='anther'?'top':'side'}:{kind:'ovary',gyn:'sync',plac:'axial',section:view==='ovary'?'long':'none',view:'side'};
-window.flower3DSelect=id=>{if(info[id])select(id);};
+window.flower3DSelect=id=>{if(view==='flower'&&['ovari','estil','estigma','paret','locul','placenta','primordis'].includes(id))id='gineceu';if(info[id])select(id);};
 </script>
 
 <style>
