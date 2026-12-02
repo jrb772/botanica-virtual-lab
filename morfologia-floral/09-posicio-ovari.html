@@ -1,1 +1,121 @@
-<!doctype html><html lang="ca"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Posició de l'ovari</title><style>body{font:17px system-ui;color:#243b32;background:#f5f7f2;margin:0;padding:20px}main{max-width:850px;margin:auto}svg{width:100%;max-height:430px;background:white;border-radius:16px;touch-action:none}button,select{font:inherit;padding:10px;margin:4px;border:1px solid #82978a;border-radius:8px;background:white;color:inherit}button{cursor:pointer}label{display:block;margin:10px 0}input{width:100%}#feedback{min-height:55px}</style><main><h1>Posició de l'ovari</h1><p>Desplaça el nivell d'inserció de les peces florals i observa la relació amb l'ovari.</p><svg id="diagram" viewBox="0 0 600 350" aria-label="Secció longitudinal esquemàtica de la flor"><path d="M285 330V255H315V330" fill="#709b64"/><path id="cup" fill="#b9d5a5" stroke="#527b46" stroke-width="2"/><ellipse cx="300" cy="210" rx="43" ry="55" fill="#b8d987" stroke="#47683d" stroke-width="2"/><path d="M300 155V75" stroke="#47683d" stroke-width="8"/><ellipse cx="300" cy="72" rx="19" ry="7" fill="#709b64"/><g fill="#f7edce" stroke="#789454"><ellipse cx="285" cy="195" rx="7" ry="12"/><ellipse cx="315" cy="195" rx="7" ry="12"/><ellipse cx="285" cy="226" rx="7" ry="12"/><ellipse cx="315" cy="226" rx="7" ry="12"/></g><g id="organs"><g fill="#c68cae" stroke="#965a7e"><path d="M255 0Q150 -15 125 -110Q220 -115 255 0"/><path d="M345 0Q450 -15 475 -110Q380 -115 345 0"/></g><g fill="#709b64"><path d="M250 0Q160 20 110 -30Q190 -50 250 0"/><path d="M350 0Q440 20 490 -30Q410 -50 350 0"/></g><g stroke="#b48b39" stroke-width="5"><path d="M260 0L235 -100M340 0L365 -100"/></g><g fill="#e2b64c"><ellipse cx="235" cy="-105" rx="10" ry="16"/><ellipse cx="365" cy="-105" rx="10" ry="16"/></g><path d="M210 0H390" stroke="#42644e" stroke-dasharray="5 5"/></g><text x="355" y="215" font-size="15" fill="#243b32">Ovari</text></svg><label for="level">Nivell d'inserció floral</label><input id="level" type="range" min="0" max="2" step="1" value="0"><p id="description"></p><button id="challenge">Nou repte</button><button id="check">Comprova</button><button id="explore">Exploració lliure</button><p id="feedback" aria-live="polite"></p><small>Model esquemàtic: en els ovaris ínfers i semiínfers es representa l'adnació dels teixits circumdants a la paret de l'ovari. Un hipant lliure no implica necessàriament un ovari ínfer.</small></main><script>const level=document.querySelector('#level'),organs=document.querySelector('#organs'),cup=document.querySelector('#cup'),desc=document.querySelector('#description'),feedback=document.querySelector('#feedback');const names=['Ovari súper','Ovari semiínfer','Ovari ínfer'];const explanations=['Les peces florals s’insereixen per sota de l’ovari.','Les peces florals s’insereixen a una altura intermèdia de l’ovari, parcialment adnats els teixits circumdants.','Les peces florals s’insereixen per damunt de l’ovari, envoltat de teixits adnats.'];let target=null;function draw(){let i=Number(level.value),y=[265,210,155][i];organs.setAttribute('transform','translate(0 '+y+')');cup.setAttribute('d','M285 275 Q235 270 245 '+y+' L257 '+y+' Q250 265 300 267 Q350 265 343 '+y+' L355 '+y+' Q365 270 315 275 Z');desc.textContent=target===null?names[i]+': '+explanations[i]:'Construeix una flor amb '+names[target].toLowerCase()+'.';feedback.textContent='';}level.oninput=draw;document.querySelector('#challenge').onclick=()=>{target=Math.floor(Math.random()*3);draw()};document.querySelector('#check').onclick=()=>{feedback.textContent=target===null?'Activa un repte per comprovar la resposta.':Number(level.value)===target?'Correcte. '+explanations[target]:'Revisa el nivell d’inserció respecte a l’ovari.'};document.querySelector('#explore').onclick=()=>{target=null;draw()};draw();</script></html>
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Posició de l'ovari</title>
+<style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; }
+    body {
+      font: clamp(12px, 2.4vmin, 18px) system-ui, sans-serif;
+      color: #243b32;
+      background: #f5f7f2;
+      padding: clamp(8px, 2vmin, 20px);
+    }
+    main {
+      height: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+      grid-template-rows: auto auto minmax(0, 1fr);
+      gap: 8px 18px;
+    }
+    h1 { grid-column: 1 / -1; margin: 0; font-size: 1.6em; }
+    main > p { grid-column: 1 / -1; margin: 0; }
+    svg { width: 100%; height: 100%; min-height: 0; background: white; border-radius: 12px; }
+    .controls { min-width: 0; overflow: auto; }
+    button {
+      font: inherit;
+      padding: 8px;
+      margin: 3px;
+      border: 1px solid #82978a;
+      border-radius: 8px;
+      background: white;
+      color: inherit;
+      cursor: pointer;
+    }
+    label { display: block; margin: 8px 0; font-weight: 600; }
+    input { width: 100%; accent-color: #527b46; }
+    #feedback { min-height: 2em; }
+    small { display: block; line-height: 1.4; }
+    @media (max-aspect-ratio: 1/1) {
+      main { height: auto; display: block; }
+      svg { height: auto; margin: 12px 0; }
+    }
+</style>
+</head>
+<body>
+<main>
+<h1>Posició de l'ovari</h1>
+<p>Desplaça el nivell d'inserció de les peces florals i observa la relació amb l'ovari.</p>
+<svg id="diagram" viewBox="0 0 600 350" aria-label="Secció longitudinal esquemàtica de la flor">
+<path d="M285 330V255H315V330" fill="#709b64"/>
+<path id="cup" fill="#b9d5a5" stroke="#527b46" stroke-width="2"/>
+<ellipse cx="300" cy="210" rx="43" ry="55" fill="#b8d987" stroke="#47683d" stroke-width="2"/>
+<path d="M300 155V75" stroke="#47683d" stroke-width="8"/>
+<ellipse cx="300" cy="72" rx="19" ry="7" fill="#709b64"/>
+<g fill="#f7edce" stroke="#789454">
+<ellipse cx="285" cy="195" rx="7" ry="12"/>
+<ellipse cx="315" cy="195" rx="7" ry="12"/>
+<ellipse cx="285" cy="226" rx="7" ry="12"/>
+<ellipse cx="315" cy="226" rx="7" ry="12"/>
+</g>
+<g id="organs">
+<g fill="#c68cae" stroke="#965a7e">
+<path d="M255 0Q150 -15 125 -110Q220 -115 255 0"/>
+<path d="M345 0Q450 -15 475 -110Q380 -115 345 0"/>
+</g>
+<g fill="#709b64">
+<path d="M250 0Q160 20 110 -30Q190 -50 250 0"/>
+<path d="M350 0Q440 20 490 -30Q410 -50 350 0"/>
+</g>
+<g stroke="#b48b39" stroke-width="5">
+<path d="M260 0L235 -100M340 0L365 -100"/>
+</g>
+<g fill="#e2b64c">
+<ellipse cx="235" cy="-105" rx="10" ry="16"/>
+<ellipse cx="365" cy="-105" rx="10" ry="16"/>
+</g>
+<path d="M210 0H390" stroke="#42644e" stroke-dasharray="5 5"/>
+</g>
+<text x="355" y="215" font-size="15" fill="#243b32">Ovari</text>
+</svg>
+<section class="controls">
+<label for="level">Nivell d'inserció floral</label>
+<input id="level" type="range" min="0" max="2" step="1" value="0">
+<p id="description">
+</p>
+<button id="challenge">Nou repte</button>
+<button id="check">Comprova</button>
+<button id="explore">Exploració lliure</button>
+<p id="feedback" aria-live="polite">
+</p>
+<small>Model esquemàtic: en els ovaris ínfers i semiínfers es representa l'adnació dels teixits circumdants a la paret de l'ovari. Un hipant lliure no implica necessàriament un ovari ínfer.</small>
+</section>
+</main>
+<script>
+const level=document.querySelector('#level'),organs=document.querySelector('#organs'),cup=document.querySelector('#cup'),desc=document.querySelector('#description'),feedback=document.querySelector('#feedback');
+const names=['Ovari súper','Ovari semiínfer','Ovari ínfer'];
+const explanations=['Les peces florals s’insereixen per sota de l’ovari.','Les peces florals s’insereixen a una altura intermèdia de l’ovari, parcialment adnats els teixits circumdants.','Les peces florals s’insereixen per damunt de l’ovari, envoltat de teixits adnats.'];
+let target=null;
+function draw() {
+let i=Number(level.value),y=[265,210,155][i];
+organs.setAttribute('transform','translate(0 '+y+')');
+cup.setAttribute('d','M285 275 Q235 270 245 '+y+' L257 '+y+' Q250 265 300 267 Q350 265 343 '+y+' L355 '+y+' Q365 270 315 275 Z');
+desc.textContent=target===null?names[i]+': '+explanations[i]:'Construeix una flor amb '+names[target].toLowerCase()+'.';
+feedback.textContent='';
+}
+level.oninput=draw;
+document.querySelector('#challenge').onclick=()=> {
+target=Math.floor(Math.random()*3);
+draw()};
+document.querySelector('#check').onclick=()=> {
+feedback.textContent=target===null?'Activa un repte per comprovar la resposta.':Number(level.value)===target?'Correcte. '+explanations[target]:'Revisa el nivell d’inserció respecte a l’ovari.'};
+document.querySelector('#explore').onclick=()=> {
+target=null;
+draw()};
+draw();
+
+</script>
+</body>
+</html>
