@@ -31,6 +31,8 @@ p {margin:6px 0}
 <g id="drawing"></g>
 </svg>
 <div id="views"></div>
+<div id="inspect"><button id="hideOuter">Amaga el verticil extern</button><button id="hideInner">Amaga el verticil intern</button><button id="restore">Mostra tots els verticils</button></div>
+<p id="anatomyNote"></p>
 <p id="progress"></p>
 <button id="next">Nova flor</button>
 </section>
@@ -43,12 +45,13 @@ p {margin:6px 0}
 <script>
 const $=id=>document.getElementById(id);
 const fields=[
-['periant','Periant',['Aclamidi','Monoclamidi','Homoclamidi','Heteroclamidi']],
+['periant','Periant',['Aclamidi','Monoclamidi','Diclamidi homoclamidi','Diclamidi heteroclamidi']],
 ['calze','Calze',['Dialisèpal','Gamosèpal','Absent','No diferenciat']],
 ['corolla','Corol·la',['Dialipètala','Gamopètala','Absent','No diferenciada']],
-['sym','Simetria',['Actinomorfa','Zigomorfa','Asimètrica']],
-['sex','Sexualitat',['Hermafrodita','Estaminada','Pistil·lada']],
+['sym','Simetria del periant',['Actinomorf','Zigomorf','Asimètric','No aplicable']],
+['sex','Sexualitat (model didàctic)',['Hermafrodita','Estaminada','Pistil·lada','Estèril']],
 ['stam','Nombre d’estams',['0','5','10']],
+['filaments','Soldadura dels filaments',['Lliures','Monadelfs','Diadelfs','No aplicable']],
 ['gyn','Gineceu',['Unicarpel·lar','Sincàrpic','Absent','Apocàrpic']],
 ['pos','Posició de l’ovari',['Súper','Semiínfer','Ínfer','No aplicable']],
 ['plac','Placentació',['Marginal','Axial','Basal','No aplicable','Parietal','Central lliure']]
@@ -59,13 +62,19 @@ const cases=[
 {periant:3,calze:1,corolla:1,sym:0,sex:0,stam:1,gyn:1,pos:2,plac:1},
 {periant:2,calze:3,corolla:3,sym:0,sex:0,stam:2,gyn:1,pos:0,plac:1},
 {periant:1,calze:3,corolla:3,sym:0,sex:2,stam:0,gyn:0,pos:0,plac:0},
-{periant:0,calze:2,corolla:2,sym:0,sex:1,stam:1,gyn:2,pos:3,plac:3},
+{periant:0,calze:2,corolla:2,sym:3,sex:1,stam:1,gyn:2,pos:3,plac:3},
 {periant:3,calze:0,corolla:0,sym:1,sex:0,stam:1,gyn:0,pos:0,plac:0},
 {periant:3,calze:1,corolla:1,sym:0,sex:2,stam:0,gyn:1,pos:1,plac:2},
 {periant:3,calze:0,corolla:0,sym:2,sex:0,stam:1,gyn:1,pos:0,plac:4},
 {periant:3,calze:1,corolla:1,sym:0,sex:0,stam:1,gyn:1,pos:0,plac:5}
-];
+,
+{periant:3,calze:0,corolla:0,sym:0,sex:0,stam:2,gyn:3,pos:0,plac:0,filaments:1},
+{periant:3,calze:1,corolla:0,sym:1,sex:0,stam:2,gyn:0,pos:0,plac:0,filaments:2},
+{periant:3,calze:0,corolla:0,sym:0,sex:3,stam:0,gyn:2,pos:3,plac:3}
+].map(c=>({...c,filaments:c.filaments??(c.stam===0?3:0)}));
 let index=-1, model, view=0, answered=false;
+let order=[],hidden=[];
+function shuffle(){order=cases.map((_,i)=>i);for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}}
 const e=(x,y,rx,ry,fill,rot=0)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+fill+'" stroke="#74847a" stroke-width="1.5" transform="rotate('+rot+' '+x+' '+y+')"/>';
 const p=(d,fill,stroke='#74847a')=>'<path d="'+d+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2"/>';
 const ring=(n,r,rx,ry,fill,offset=0)=>Array.from({length:n},(_,i)=>{const a=i*360/n+offset,t=a*Math.PI/180;return e(210+r*Math.sin(t),170-r*Math.cos(t),rx,ry,fill,a)}).join('');
@@ -104,9 +113,13 @@ function draw(){
  }else g+='<text x="210" y="170" text-anchor="middle" fill="#3d535d">Sense ovari</text>';
  $('drawing').innerHTML=g;
 }
-['Vista frontal','Vista lateral','Tall longitudinal','Tall transversal'].forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{view=i;draw()};$('views').append(b)});
+['Vista frontal','Vista lateral','Tall longitudinal','Tall transversal'].forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{view=i;$('anatomyNote').textContent=i===3&&model.gyn===2?'Aquesta flor no presenta ovari.':i===3&&model.plac===2?'Consulta també el tall longitudinal per localitzar els primordis basals.':'';draw()};$('views').append(b)});
 function next(){
- index=(index+1)%cases.length;model=cases[index];view=0;answered=false;
+ if(!order.length||index===cases.length-1){shuffle();index=-1;}
+ index++;model=cases[order[index]];view=0;answered=false;hidden=[];
+ $('anatomyNote').textContent='';
+ $('hideOuter').hidden=model.periant===0;
+ $('hideInner').hidden=model.periant<2;
  $('form').replaceChildren();$('score').textContent='';$('progress').textContent='Flor '+(index+1)+' de '+cases.length+' · Model didàctic';
  for(const [key,title,options] of fields){
   const label=document.createElement('label');label.textContent=title;
@@ -123,11 +136,14 @@ $('check').onclick=()=>{
  for(const [key,title,options] of fields){const ok=Number($(key).value)===model[key];score+=Number(ok);const note=$(key+'Note');note.className=ok?'good':'bad';note.textContent=ok?'Correcte':'Resposta correcta: '+options[model[key]];}
  $('score').textContent=score+' / '+fields.length+' caràcters correctes';
 };
+$('hideOuter').onclick=()=>{if(!hidden.includes('calze'))hidden.push('calze');draw();};
+$('hideInner').onclick=()=>{if(!hidden.includes('corolla'))hidden.push('corolla');draw();};
+$('restore').onclick=()=>{hidden=[];draw();};
 $('next').onclick=next;
 next();
 </script>
 <script>
-window.flower3DState=()=>({kind:view===3?'ovary':'flower',outer:model.periant===0?'none':model.periant===3?'green':'pink',inner:model.periant<=1?'none':'pink',cf:model.calze===1?.65:0,pf:model.corolla===1?.65:0,sym:model.sym,stam:[0,5,10][model.stam],gyn:['mono','sync','absent','apo'][model.gyn],pos:model.pos===3?0:model.pos,plac:['marginal','axial','basal','axial','parietal','central'][model.plac],section:view===3?'cross':view===2?'long':'none',view:view===0||view===3?'top':'side'});
+window.flower3DState=()=>({kind:view===3?'ovary':'flower',outer:model.periant===0?'none':model.periant===3?'green':'pink',inner:model.periant<=1?'none':'pink',cf:model.calze===1?.65:0,pf:model.corolla===1?.65:0,sym:model.sym===3?0:model.sym,hidden:hidden.slice(),stam:[0,5,10][model.stam],stamMode:['free','mono','di','free'][model.filaments],gyn:['mono','sync','absent','apo'][model.gyn],pos:model.pos===3?0:model.pos,plac:['marginal','axial','basal','axial','parietal','central'][model.plac],section:view===3?'cross':view===2?'long':'none',view:view===0||view===3?'top':'side'});
 </script>
 
 <style>
@@ -157,7 +173,7 @@ if(svg && window.flower3DState){
   tools.append(status);
   const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;tools.append(b);return b;};
   try{
-    const engine=await import('./floral-3d.js?v=5');
+    const engine=await import('./floral-3d.js?v=7');
     wrap.hidden=false;
     host.hidden=false;
     svg.classList.add('flora3d-hidden');
