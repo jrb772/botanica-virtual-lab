@@ -1,5 +1,11 @@
 // Shared procedural botanical teaching models. Three.js r170, pinned.
-import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+// r159 retains WebGL 1 support for embedded browsers.
+let T;
+try {
+  T = await import('https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.module.js');
+} catch (firstError) {
+  T = await import('https://unpkg.com/three@0.159.0/build/three.module.js');
+}
 
 const TAU=Math.PI*2;
 const palette={pink:0xc96b9e,green:0x76974b,gold:0xd9a63d,cream:0xf4deb0,style:0x91ab5a};
