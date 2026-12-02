@@ -19,7 +19,34 @@ p {margin:6px 0}
 #form {max-height:72dvh;overflow:auto}
 @media(max-aspect-ratio:1/1){main{display:block}#form{max-height:none}}
 </style>
-</head>
+<style>
+main>section{min-width:0}
+main>section:first-child{display:flex;flex-direction:column;justify-content:center;align-items:stretch}
+.assessment-card{background:#fffaf0a6;border:1px solid #718b7755;border-radius:20px;padding:clamp(12px,2.4vmin,26px);box-shadow:0 6px 24px #3d535d10}
+.assessment-meta{display:flex;justify-content:space-between;align-items:center;font-size:.85em;gap:6px}
+.assessment-track{height:7px;background:#dce1d7;border-radius:10px;overflow:hidden;margin:12px 0}
+#assessmentProgress{height:100%;background:#78986a;transition:width .2s}
+#questionNav{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 15px}
+#questionNav button{border-radius:8px;min-width:30px;min-height:32px;margin:0;padding:4px 8px;font-size:.8em;border-color:#aab8a3}
+#questionNav button.done{background:#e2ead7}
+#questionNav button[aria-pressed=true]{border:2px solid #58734e}
+#form{overflow:visible;max-height:none;min-height:0}
+#form h2{font-size:1.35em;margin:8px 0 14px;line-height:1.1}
+.answer-grid{display:grid;grid-template-columns:1fr;gap:7px}
+.answer-grid button{margin:0;text-align:left;padding:.6em .8em;border-color:#8f9b88;background:#fffdf6aa;border-radius:10px;min-height:42px}
+.answer-grid button[aria-pressed=true]{background:#dae8d2;border:2px solid #58734e}
+.correct{background:#dcebd4!important;border-color:#658959!important;color:#285634}
+.incorrect{background:#f5ded9!important;border-color:#b77667!important;color:#8e3b2e}
+.assessment-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
+#check{background:#dcebd4;font-weight:700}
+#score{font-weight:700}
+#views,#inspect{display:flex;flex-wrap:wrap;justify-content:center;gap:3px}
+#views button,#inspect button{font-size:.78em;margin:0}
+#progress,#anatomyNote{font-size:.8em;text-align:center}
+#next{align-self:center}
+@media(min-aspect-ratio:6/5){main{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center}.answer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-aspect-ratio:6/5){main{display:flex;flex-direction:column}.assessment-card{width:100%}main>section{width:100%}.answer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head>
 <body>
 <main>
 <section>
@@ -37,9 +64,14 @@ p {margin:6px 0}
 <button id="next">Nova flor</button>
 </section>
 <section>
-<div id="form"></div>
-<button id="check">Corregeix la fitxa</button>
-<p id="score" aria-live="polite"></p>
+<div class="assessment-card">
+  <div class="assessment-meta"><strong id="questionCounter"></strong><span id="completion"></span></div>
+  <div class="assessment-track"><div id="assessmentProgress"></div></div>
+  <div id="questionNav" aria-label="Caràcters de la fitxa"></div>
+  <div id="form"></div>
+  <div class="assessment-actions"><button id="backQuestion">Anterior</button><button id="nextQuestion">Següent</button><button id="check">Corregeix la fitxa</button></div>
+  <p id="score" aria-live="polite"></p>
+</div>
 </section>
 </main>
 <script>
@@ -113,28 +145,65 @@ function draw(){
  }else g+='<text x="210" y="170" text-anchor="middle" fill="#3d535d">Sense ovari</text>';
  $('drawing').innerHTML=g;
 }
-['Vista frontal','Vista lateral','Tall longitudinal','Tall transversal'].forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{view=i;$('anatomyNote').textContent=i===3&&model.gyn===2?'Aquesta flor no presenta ovari.':i===3&&model.plac===2?'Consulta també el tall longitudinal per localitzar els primordis basals.':'';draw()};$('views').append(b)});
+['Frontal','Lateral','Tall longitudinal','Tall transversal'].forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{view=i;$('anatomyNote').textContent=i===3&&model.gyn===2?'Aquesta flor no presenta ovari.':i===3&&model.plac===2?'Consulta també el tall longitudinal per localitzar els primordis basals.':'';draw()};$('views').append(b)});
+let question=0,responses={},graded=false;
+function renderQuestion(){
+ const [key,title,options]=fields[question];
+ const total=fields.length,filled=Object.keys(responses).length;
+ $('questionCounter').textContent='Caràcter '+(question+1)+' / '+total;
+ $('completion').textContent=filled+' resposts';
+ $('assessmentProgress').style.width=(filled/total*100)+'%';
+ $('questionNav').replaceChildren();
+ fields.forEach(([k,label],i)=>{
+   const b=document.createElement('button');
+   b.textContent=i+1;b.title=label;b.setAttribute('aria-label',label);
+   b.setAttribute('aria-pressed',String(i===question));
+   if(responses[k]!==undefined)b.classList.add('done');
+   if(graded)b.classList.add(responses[k]===model[k]?'correct':'incorrect');
+   b.onclick=()=>{question=i;renderQuestion();};$('questionNav').append(b);
+ });
+ $('form').replaceChildren();
+ const heading=document.createElement('h2');heading.textContent=title;$('form').append(heading);
+ const choices=document.createElement('div');choices.className='answer-grid';
+ options.forEach((v,i)=>{
+   const b=document.createElement('button');
+   b.textContent=v;b.setAttribute('aria-pressed',String(responses[key]===i));
+   if(graded&&i===model[key])b.classList.add('correct');
+   if(graded&&responses[key]===i&&i!==model[key])b.classList.add('incorrect');
+   b.disabled=graded;
+   b.onclick=()=>{responses[key]=i;renderQuestion();};choices.append(b);
+ });
+ $('form').append(choices);
+ if(graded){
+   const note=document.createElement('p');
+   const correct=responses[key]===model[key];
+   note.className=correct?'good':'bad';
+   note.textContent=correct?'Correcte!':'Resposta correcta: '+options[model[key]];
+   $('form').append(note);
+ }
+ $('backQuestion').disabled=question===0;
+ $('nextQuestion').hidden=question===total-1;
+ $('check').hidden=graded||filled!==total;
+}
 function next(){
  if(!order.length||index===cases.length-1){shuffle();index=-1;}
- index++;model=cases[order[index]];view=0;answered=false;hidden=[];
+ index++;model=cases[order[index]];view=0;answered=false;hidden=[];question=0;responses={};graded=false;
  $('anatomyNote').textContent='';
  $('hideOuter').hidden=model.periant===0;
  $('hideInner').hidden=model.periant<2;
- $('form').replaceChildren();$('score').textContent='';$('progress').textContent='Flor '+(index+1)+' de '+cases.length+' · Model didàctic';
- for(const [key,title,options] of fields){
-  const label=document.createElement('label');label.textContent=title;
-  const select=document.createElement('select');select.id=key;
-  select.add(new Option('Selecciona…',''));
-  options.forEach((v,i)=>select.add(new Option(v,i)));
-  label.append(select);const note=document.createElement('div');note.id=key+'Note';label.append(note);$('form').append(label);
- }
- draw();
+ $('score').textContent='';
+ $('progress').textContent='Flor '+(index+1)+' de '+cases.length+' · Model didàctic';
+ $('next').textContent='Nova flor';
+ renderQuestion();draw();
 }
+$('backQuestion').onclick=()=>{if(question>0){question--;renderQuestion();}};
+$('nextQuestion').onclick=()=>{if(question<fields.length-1){question++;renderQuestion();}};
 $('check').onclick=()=>{
- if(fields.some(([key])=>$(key).value==='')){$('score').textContent='Completa tots els camps.';return}
- let score=0;
- for(const [key,title,options] of fields){const ok=Number($(key).value)===model[key];score+=Number(ok);const note=$(key+'Note');note.className=ok?'good':'bad';note.textContent=ok?'Correcte':'Resposta correcta: '+options[model[key]];}
- $('score').textContent=score+' / '+fields.length+' caràcters correctes';
+ if(fields.some(([key])=>responses[key]===undefined))return;
+ graded=true;
+ const score=fields.filter(([key])=>responses[key]===model[key]).length;
+ $('score').textContent=score+' / '+fields.length+' caràcters correctes. Revisa les respostes.';
+ question=0;renderQuestion();
 };
 $('hideOuter').onclick=()=>{if(!hidden.includes('calze'))hidden.push('calze');draw();};
 $('hideInner').onclick=()=>{if(!hidden.includes('corolla'))hidden.push('corolla');draw();};
@@ -178,8 +247,7 @@ if(svg && window.flower3DState){
     host.hidden=false;
     svg.classList.add('flora3d-hidden');
     viewer=engine.mount(host,window.flower3DState,window.flower3DSelect);
-    button('Frontal',()=>viewer.fit('top'));
-    button('Lateral',()=>viewer.fit('side'));
+    
     button('3D',()=>viewer.fit('oblique'));
     status.textContent='Arrossega per girar · Roda per ampliar';
     tools.append(status);
