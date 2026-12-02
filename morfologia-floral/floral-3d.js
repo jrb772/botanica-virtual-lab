@@ -116,13 +116,14 @@ function ovary(parent,{kind='sync',plac='axial',section='none',base=0,large=fals
   const lobes=kind==='mono'?1:3;
   const isLong=section==='long',isCross=section==='cross';
   const y0=base;
-  if(kind==='apo'&&section==='none'){
+  if(kind==='apo'){
     for(let k=0;k<3;k++){
       const a=k*TAU/3, p=polar(r*.90,a,base);
       const group=new T.Group();group.position.set(p[0],0,p[2]);parent.add(group);
-      ell(group,0,base+h*.43,0,r*.58,h*.44,r*.58,materials.wall,'ovari');
-      tube(group,[[0,base+h*.77,0],[.06,base+h*1.05,0],[.09,base+h*1.18,0]],.04,materials.style,'estil');
-      ell(group,.09,base+h*1.18,0,.105,.055,.10,materials.style,'estigma');
+      const carpel=new T.Group();group.add(carpel);
+      ovary(carpel,{kind:'mono',plac:'marginal',section,base:0,large});
+      carpel.scale.set(.55,.65,.55);
+      carpel.position.y=base;
     }
     return;
   }
@@ -153,7 +154,7 @@ function ovary(parent,{kind='sync',plac='axial',section='none',base=0,large=fals
     for(let k=0;k<count;k++){
       const a=plac==='marginal'?Math.PI:(k*TAU/3);
       if(isLong&&Math.sin(a)>.05)continue;
-      const rows=plac==='basal'?[.15]:isCross?[.41]:[.30,.49,.68];
+      const rows=plac==='basal'?[.15]:isCross?[.45]:[.30,.49,.68];
       for(const t of rows){
         const edge=plac==='marginal'||plac==='parietal';
         const rad=plac==='basal'?0:edge?shape(t,a)*.70:r*.28;
@@ -185,6 +186,7 @@ function flower(parent,c){
   whorl(b,{n:c.inner==='none'?0:5,color:c.inner||'pink',fusion:c.pf||0,sym:c.sym||0,cut,id:'corolla'});
   stamens(s,c.stam??10,0,c.stamMode||'free',cut);
   ovary(g,{kind:c.plane!==undefined?'mono':c.gyn||'sync',plac:c.plac||'axial',section:cut?'long':'none'});
+  for(const [id,obj] of [['calze',a],['corolla',b],['androceu',s],['gineceu',g]])if((c.hidden||[]).includes(id)){obj.visible=false;obj.traverse(o=>{if(o.isMesh)o.raycast=()=>{};});}
 }
 function anther(parent,section){
   if(!section){
