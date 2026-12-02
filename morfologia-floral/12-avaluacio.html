@@ -3,73 +3,124 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Autoavaluació</title>
+<title>Autoavaluació floral</title>
 <style>
 @import url("https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;600;700&display=swap");
-*{box-sizing:border-box}
-body{margin:0;background:transparent;color:#3d535d;font:clamp(16px,3.8vmin,32px) Inconsolata,monospace}
-main{min-height:100dvh;display:grid;grid-template-columns:1.3fr 1fr;align-items:center;gap:12px;padding:12px}
-svg{width:100%;max-height:58dvh}
-aside{padding:10px;border-top:1px solid #3d535d55}
-button{font:inherit;font-size:.85em;color:inherit;background:#f7f1e8a6;border:1.5px solid #3d535d;border-radius:24px;padding:.4em .65em;margin:3px;cursor:pointer}
-button:hover,button[aria-pressed=true]{background:#dce8ed}
-p{margin:.4em 0;line-height:1.25}
-input{width:100%}
-@media(max-aspect-ratio:1/1){main{display:block;min-height:0}}
+* {box-sizing:border-box}
+body {margin:0;background:transparent;color:#3d535d;font:clamp(15px,3vmin,26px) Inconsolata,monospace}
+main {display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:12px;align-items:start}
+svg {width:100%;max-height:65dvh}
+button,select {font:inherit;color:inherit;background:#f7f1e8;border:1px solid #3d535d;border-radius:12px;padding:6px;margin:3px}
+button {cursor:pointer}
+label {display:block;margin:8px 0}
+select {width:100%;margin:2px 0}
+p {margin:6px 0}
+.good {color:#32683b}.bad {color:#a03939}
+#form {max-height:72dvh;overflow:auto}
+@media(max-aspect-ratio:1/1){main{display:block}#form{max-height:none}}
 </style>
 </head>
 <body>
 <main>
-<svg viewBox="0 0 500 420" aria-label="Autoavaluació">
+<section>
+<svg viewBox="0 0 420 340" aria-label="Model floral esquemàtic">
 <defs>
-<linearGradient id="pink" x2="1" y2="1"><stop stop-color="#ead0dc"/><stop offset="1" stop-color="#c18eaf"/></linearGradient>
-<linearGradient id="green" x2="1" y2="1"><stop stop-color="#c5d5a5"/><stop offset="1" stop-color="#83a98a"/></linearGradient>
-<linearGradient id="gold" x2="1" y2="1"><stop stop-color="#f8e6ae"/><stop offset="1" stop-color="#d9b36b"/></linearGradient>
+<linearGradient id="pink" x2="100%" y2="100%"><stop stop-color="#f0d7e3"/><stop offset="1" stop-color="#c18eaf"/></linearGradient>
+<linearGradient id="green" x2="100%" y2="100%"><stop stop-color="#d5dfb8"/><stop offset="1" stop-color="#83a98a"/></linearGradient>
 </defs>
 <g id="drawing"></g>
 </svg>
-<aside>
-<div id="choices"></div>
-<input id="angle" type="range" min="0" max="180" step="1" value="0" aria-label="Angle del pla de simetria" hidden>
-<p id="result" style="font-weight:700"></p>
-<p id="detail"></p>
-<button id="challenge">Nou repte</button>
-<button id="check">Comprova</button>
-<button id="free">Exploració lliure</button>
-<p id="feedback" aria-live="polite"></p>
-</aside>
+<div id="views"></div>
+<p id="progress"></p>
+<button id="next">Nova flor</button>
+</section>
+<section>
+<div id="form"></div>
+<button id="check">Corregeix la fitxa</button>
+<p id="score" aria-live="polite"></p>
+</section>
 </main>
 <script>
-const names=["Aclamídia","Monoclamídia","Homoclamídia","Heteroclamídia"];
-const details=["Sense periant.","Un verticil.","Dos verticils semblants.","Calze i corol·la diferenciats."];
-const kind="quiz";
-
 const $=id=>document.getElementById(id);
-let current=0,target=null,angle=0;
-const circle=(x,y,r,fill,stroke='#69866a')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2"/>';
-const line=(x,y,a,b,c='#3d535d')=>'<path d="M'+x+' '+y+'L'+a+' '+b+'" stroke="'+c+'" stroke-width="3" fill="none"/>';
-const ellipse=(x,y,rx,ry,f,rot=0)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+f+'" stroke="#74847a" stroke-width="2" transform="rotate('+rot+' '+x+' '+y+')"/>';
-const ring=(n,r,f,rx,ry,offset=0)=>Array.from({length:n},(_,i)=>{let a=i*360/n+offset,t=a*Math.PI/180;return ellipse(250+r*Math.sin(t),210-r*Math.cos(t),rx,ry,f,a)}).join('');
-const ov=(x,y)=>ellipse(x,y,10,15,'#f1d49a');
-function draw(i){
-let g='',green='url(#green)',pink='url(#pink)',gold='url(#gold)';
-if(kind==='fusion'){let f=i<2?green:pink;g=(i%2?circle(250,210,105,f):'')+ring(5,105,f,43,72)+circle(250,210,i%2?48:30,'#f7f1e8');}
-if(kind==='sym'){g=i===0?ring(5,85,pink,48,75):i===1?ellipse(250,120,70,75,pink)+ellipse(165,215,42,75,pink,-40)+ellipse(335,215,42,75,pink,40)+ellipse(250,310,95,42,pink):ellipse(210,115,40,80,pink,-25)+ellipse(340,210,75,35,pink,20)+ellipse(195,300,65,35,pink,40);g+=circle(250,210,28,gold);g+='<path d="M250 25V395" stroke="#b32626" stroke-width="3" stroke-dasharray="9 6" transform="rotate('+angle+' 250 210)"/>';}
-if(kind==='andro'){g=ring(5,135,pink,35,60);if(i<2){g+=ring(5,88,gold,13,22);if(i===1)g+=ring(5,55,gold,11,18,36);g+=circle(250,210,22,green);}else{for(let j=0;j<10;j++){let x=100+j*32,y=120+(j%2)*18;g+=line(x,y+20,i===2?250:j===9?388:235,310,'#b48b39')+ellipse(x,y,10,20,gold);}g+=line(235,310,235,365,'#b48b39');}}
-if(kind==='gyn'){let xs=i===0?[250]:i===1?[125,250,375]:[250];for(let x of xs){g+=ellipse(x,270,i===2?100:43,65,green)+line(x,205,x,100,'#69866a')+ellipse(x,95,22,9,green);}if(i===2){g+=circle(250,270,48,'#f7f1e8');for(let a of [0,120,240]){let t=a*Math.PI/180;g+=line(250,270,250+48*Math.cos(t),270+48*Math.sin(t));}}}
-if(kind==='plac'){g=ellipse(250,210,130,145,green)+ellipse(250,210,110,125,'#fff7e6');if(i===0){g+=line(150,145,150,275,'#69866a');for(let y of [160,210,260])g+=ov(165,y);}if(i===1){for(let a of [0,120,240]){let t=a*Math.PI/180;g+=ov(250+95*Math.cos(t),210+95*Math.sin(t));}}if(i===2||i===3){g+=circle(250,210,22,green);for(let a of [0,120,240]){let t=a*Math.PI/180;if(i===2)g+=line(250,210,250+110*Math.cos(t),210+125*Math.sin(t),'#69866a');g+=ov(250+35*Math.cos(t+.5),210+35*Math.sin(t+.5));}}if(i===4){g+=line(250,330,250,300,'#69866a')+ov(250,285);}}
-if(kind==='sex'||kind==='quiz'){g=ellipse(250,330,65,10,green)+line(250,340,250,390,'#69866a');if(kind==='sex'||i>0){g+=ellipse(155,250,40,100,kind==='quiz'&&i===2?pink:green,-45)+ellipse(345,250,40,100,kind==='quiz'&&i===2?pink:green,45);}if(kind==='sex'||i>1)g+=ellipse(165,190,40,100,pink,-25)+ellipse(335,190,40,100,pink,25);if(kind==='quiz'||i===0||i===1){for(let x of [205,295])g+=line(x,320,x,170,'#b48b39')+ellipse(x,160,12,24,gold);}if(kind==='quiz'||i===0||i===2)g+=ellipse(250,270,35,55,green)+line(250,215,250,100,'#69866a')+ellipse(250,95,22,8,green);}
-$('drawing').innerHTML=g;
+const fields=[
+['periant','Periant',['Aclamidi','Monoclamidi','Homoclamidi','Heteroclamidi']],
+['calze','Calze',['Dialisèpal','Gamosèpal','Absent','No diferenciat']],
+['corolla','Corol·la',['Dialipètala','Gamopètala','Absent','No diferenciada']],
+['sym','Simetria',['Actinomorfa','Zigomorfa']],
+['sex','Sexualitat',['Hermafrodita','Estaminada','Pistil·lada']],
+['stam','Nombre d’estams',['0','5','10']],
+['gyn','Gineceu',['Unicarpel·lar','Sincàrpic','Absent']],
+['pos','Posició de l’ovari',['Súper','Semiínfer','Ínfer','No aplicable']],
+['plac','Placentació',['Marginal','Axial','Basal','No aplicable']]
+];
+// Hypothetical teaching models, not species identifications.
+const cases=[
+{periant:3,calze:0,corolla:0,sym:0,sex:0,stam:2,gyn:1,pos:0,plac:1},
+{periant:3,calze:1,corolla:1,sym:0,sex:0,stam:1,gyn:1,pos:2,plac:1},
+{periant:2,calze:3,corolla:3,sym:0,sex:0,stam:2,gyn:1,pos:0,plac:1},
+{periant:1,calze:3,corolla:3,sym:0,sex:2,stam:0,gyn:0,pos:0,plac:0},
+{periant:0,calze:2,corolla:2,sym:0,sex:1,stam:1,gyn:2,pos:3,plac:3},
+{periant:3,calze:0,corolla:0,sym:1,sex:0,stam:1,gyn:0,pos:0,plac:0},
+{periant:3,calze:1,corolla:1,sym:0,sex:2,stam:0,gyn:1,pos:1,plac:2}
+];
+let index=-1, model, view=0, answered=false;
+const e=(x,y,rx,ry,fill,rot=0)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+fill+'" stroke="#74847a" stroke-width="1.5" transform="rotate('+rot+' '+x+' '+y+')"/>';
+const p=(d,fill,stroke='#74847a')=>'<path d="'+d+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2"/>';
+const ring=(n,r,rx,ry,fill,offset=0)=>Array.from({length:n},(_,i)=>{const a=i*360/n+offset,t=a*Math.PI/180;return e(210+r*Math.sin(t),170-r*Math.cos(t),rx,ry,fill,a)}).join('');
+function draw(){
+ let g='',m=model,green='url(#green)',pink='url(#pink)',gold='#e2bc69';
+ if(view===0){
+   if(m.periant===3){if(m.calze===1)g+=e(210,170,113,113,green);g+=ring(5,103,23,48,green);}
+   if(m.periant===2||m.periant===1)g+=ring(5,85,34,65,pink);
+   if(m.periant===3||m.periant===2){
+     if(m.corolla===1)g+=e(210,170,93,93,pink);
+     g+=m.sym===1?e(210,91,55,62,pink)+e(142,178,30,58,pink,-35)+e(278,178,30,58,pink,35)+e(180,240,32,49,pink,20)+e(240,240,32,49,pink,-20):ring(5,77,39,62,pink,36);
+   }
+   if(m.stam)g+=ring(5,45,7,13,gold)+(m.stam===2?ring(5,28,5,9,gold,36):'');
+   if(m.gyn!==2)g+=e(210,170,13,13,green);
+ }else if(view===1||view===2){
+   const y=[260,210,160,260][m.pos];
+   g+=p('M202 280H218V330H202Z',green);
+   if(m.gyn!==2){
+     g+=e(210,220,35,55,green)+p('M210 165V85','none','#69866a')+e(210,82,17,6,green);
+     if(view===2){g+=e(210,220,27,45,'#fff5df');if(m.plac===1)g+=p('M210 178V262','none','#69866a');for(let j=0;j<(m.plac===2?1:3);j++)g+=e(m.plac===0?190:220,m.plac===2?255:195+j*22,6,9,gold);}
+   }
+   if(m.pos===1||m.pos===2)g+=p('M155 '+y+'Q153 280 210 285Q267 280 265 '+y+'L245 '+y+'Q250 272 210 275Q170 272 175 '+y+'Z',green);
+   else g+=e(210,270,60,10,green);
+   if(m.periant!==0){
+     if(m.periant===3)g+=p('M160 '+y+'Q90 '+(y-10)+' 65 '+(y-55)+'Q135 '+(y-48)+' 160 '+y+'Z',green)+p('M260 '+y+'Q330 '+(y-10)+' 355 '+(y-55)+'Q285 '+(y-48)+' 260 '+y+'Z',green);
+     g+=p('M170 '+y+'Q80 '+(y-65)+' 100 '+(y-130)+'Q155 '+(y-115)+' 170 '+y+'Z',pink)+p('M250 '+y+'Q340 '+(y-65)+' 320 '+(y-130)+'Q265 '+(y-115)+' 250 '+y+'Z',pink);
+   }
+   if(m.stam)for(let x of [180,240])g+=p('M'+x+' '+y+'V'+(y-90),'none','#b48b39')+e(x,y-95,8,15,gold);
+ }else if(m.gyn!==2){
+   g+=e(210,170,115,115,green)+e(210,170,95,95,'#fff5df');
+   if(m.plac===1){for(let a of [0,120,240]){let t=a*Math.PI/180;g+=p('M210 170L'+(210+95*Math.cos(t))+' '+(170+95*Math.sin(t)),'none','#69866a')+e(210+30*Math.cos(t+.5),170+30*Math.sin(t+.5),8,12,gold);}}
+   if(m.plac===0)g+=e(130,170,9,13,gold);
+   if(m.plac===2)g+='<text x="210" y="310" text-anchor="middle" fill="#3d535d" font-size="16">Consulta el tall longitudinal</text>';
+ }else g+='<text x="210" y="170" text-anchor="middle" fill="#3d535d">Sense ovari</text>';
+ $('drawing').innerHTML=g;
 }
-function render(){draw(current);$('result').textContent=target===null?names[current]:kind==='quiz'?'Identifica el tipus de periant representat.':'Construeix: '+names[target];$('detail').textContent=target===null?details[current]:'';$('feedback').textContent='';$('choices').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===current&&!(kind==='quiz'&&target!==null))));}
-names.forEach((n,i)=>{let b=document.createElement('button');b.textContent=n;b.onclick=()=>{if(kind==='quiz'&&target!==null){$('feedback').textContent=i===target?'Correcte! '+details[i]:'Torna-ho a provar.';}else{current=i;render();}};$('choices').append(b);});
-$('challenge').onclick=()=>{target=Math.floor(Math.random()*names.length);if(kind==='quiz')current=target;render();};
-$('check').onclick=()=>{$('feedback').textContent=target===null?'Activa un repte.':current===target?'Correcte! '+details[current]:'Torna-ho a provar.';};
-$('free').onclick=()=>{target=null;render();};
-if(kind==='quiz')$('check').hidden=true;
-if(kind==='sym'){$('angle').hidden=false;$('angle').oninput=e=>{angle=Number(e.target.value);draw(current);};}
-render();
-
+['Vista frontal','Vista lateral','Tall longitudinal','Tall transversal'].forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{view=i;draw()};$('views').append(b)});
+function next(){
+ index=(index+1)%cases.length;model=cases[index];view=0;answered=false;
+ $('form').replaceChildren();$('score').textContent='';$('progress').textContent='Flor '+(index+1)+' de '+cases.length+' · Model didàctic';
+ for(const [key,title,options] of fields){
+  const label=document.createElement('label');label.textContent=title;
+  const select=document.createElement('select');select.id=key;
+  select.add(new Option('Selecciona…',''));
+  options.forEach((v,i)=>select.add(new Option(v,i)));
+  label.append(select);const note=document.createElement('div');note.id=key+'Note';label.append(note);$('form').append(label);
+ }
+ draw();
+}
+$('check').onclick=()=>{
+ if(fields.some(([key])=>$(key).value==='')){$('score').textContent='Completa tots els camps.';return}
+ let score=0;
+ for(const [key,title,options] of fields){const ok=Number($(key).value)===model[key];score+=Number(ok);const note=$(key+'Note');note.className=ok?'good':'bad';note.textContent=ok?'Correcte':'Resposta correcta: '+options[model[key]];}
+ $('score').textContent=score+' / '+fields.length+' caràcters correctes';
+};
+$('next').onclick=next;
+next();
 </script>
 </body>
 </html>
