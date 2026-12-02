@@ -46,12 +46,12 @@ const fields=[
 ['periant','Periant',['Aclamidi','Monoclamidi','Homoclamidi','Heteroclamidi']],
 ['calze','Calze',['Dialisèpal','Gamosèpal','Absent','No diferenciat']],
 ['corolla','Corol·la',['Dialipètala','Gamopètala','Absent','No diferenciada']],
-['sym','Simetria',['Actinomorfa','Zigomorfa']],
+['sym','Simetria',['Actinomorfa','Zigomorfa','Asimètrica']],
 ['sex','Sexualitat',['Hermafrodita','Estaminada','Pistil·lada']],
 ['stam','Nombre d’estams',['0','5','10']],
-['gyn','Gineceu',['Unicarpel·lar','Sincàrpic','Absent']],
+['gyn','Gineceu',['Unicarpel·lar','Sincàrpic','Absent','Apocàrpic']],
 ['pos','Posició de l’ovari',['Súper','Semiínfer','Ínfer','No aplicable']],
-['plac','Placentació',['Marginal','Axial','Basal','No aplicable']]
+['plac','Placentació',['Marginal','Axial','Basal','No aplicable','Parietal','Central lliure']]
 ];
 // Hypothetical teaching models, not species identifications.
 const cases=[
@@ -61,7 +61,9 @@ const cases=[
 {periant:1,calze:3,corolla:3,sym:0,sex:2,stam:0,gyn:0,pos:0,plac:0},
 {periant:0,calze:2,corolla:2,sym:0,sex:1,stam:1,gyn:2,pos:3,plac:3},
 {periant:3,calze:0,corolla:0,sym:1,sex:0,stam:1,gyn:0,pos:0,plac:0},
-{periant:3,calze:1,corolla:1,sym:0,sex:2,stam:0,gyn:1,pos:1,plac:2}
+{periant:3,calze:1,corolla:1,sym:0,sex:2,stam:0,gyn:1,pos:1,plac:2},
+{periant:3,calze:0,corolla:0,sym:2,sex:0,stam:1,gyn:1,pos:0,plac:4},
+{periant:3,calze:1,corolla:1,sym:0,sex:0,stam:1,gyn:1,pos:0,plac:5}
 ];
 let index=-1, model, view=0, answered=false;
 const e=(x,y,rx,ry,fill,rot=0)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+fill+'" stroke="#74847a" stroke-width="1.5" transform="rotate('+rot+' '+x+' '+y+')"/>';
@@ -74,7 +76,7 @@ function draw(){
    if(m.periant===2||m.periant===1)g+=ring(5,85,34,65,pink);
    if(m.periant===3||m.periant===2){
      if(m.corolla===1)g+=e(210,170,93,93,pink);
-     g+=m.sym===1?e(210,91,55,62,pink)+e(142,178,30,58,pink,-35)+e(278,178,30,58,pink,35)+e(180,240,32,49,pink,20)+e(240,240,32,49,pink,-20):ring(5,77,39,62,pink,36);
+     g+=m.sym===1?e(210,91,55,62,pink)+e(142,178,30,58,pink,-35)+e(278,178,30,58,pink,35)+e(180,240,32,49,pink,20)+e(240,240,32,49,pink,-20):m.sym===2?e(210,84,38,70,pink)+e(282,170,53,35,pink,27)+e(163,230,31,49,pink,18)+e(260,244,27,42,pink,-25)+e(132,142,26,47,pink,52):ring(5,77,39,62,pink,36);
    }
    if(m.stam)g+=ring(5,45,7,13,gold)+(m.stam===2?ring(5,28,5,9,gold,36):'');
    if(m.gyn!==2)g+=e(210,170,13,13,green);
@@ -96,6 +98,8 @@ function draw(){
    g+=e(210,170,115,115,green)+e(210,170,95,95,'#fff5df');
    if(m.plac===1){for(let a of [0,120,240]){let t=a*Math.PI/180;g+=p('M210 170L'+(210+95*Math.cos(t))+' '+(170+95*Math.sin(t)),'none','#69866a')+e(210+30*Math.cos(t+.5),170+30*Math.sin(t+.5),8,12,gold);}}
    if(m.plac===0)g+=e(130,170,9,13,gold);
+   if(m.plac===4)for(let a of [0,120,240]){let t=a*Math.PI/180;g+=e(210+80*Math.cos(t),170+80*Math.sin(t),8,12,gold);}
+   if(m.plac===5){g+=e(210,170,15,15,green);for(let a of [0,120,240]){let t=a*Math.PI/180;g+=e(210+29*Math.cos(t),170+29*Math.sin(t),8,12,gold);}}
    if(m.plac===2)g+='<text x="210" y="310" text-anchor="middle" fill="#3d535d" font-size="16">Consulta el tall longitudinal</text>';
  }else g+='<text x="210" y="170" text-anchor="middle" fill="#3d535d">Sense ovari</text>';
  $('drawing').innerHTML=g;
@@ -122,5 +126,62 @@ $('check').onclick=()=>{
 $('next').onclick=next;
 next();
 </script>
+<script>
+window.flower3DState=()=>({kind:view===3?'ovary':'flower',outer:model.periant===0?'none':model.periant===3?'green':'pink',inner:model.periant<=1?'none':'pink',cf:model.calze===1?.65:0,pf:model.corolla===1?.65:0,sym:model.sym,stam:[0,5,10][model.stam],gyn:['mono','sync','absent','apo'][model.gyn],pos:model.pos===3?0:model.pos,plac:['marginal','axial','basal','axial','parietal','central'][model.plac],section:view===3?'cross':view===2?'long':'none',view:view===0||view===3?'top':'side'});
+</script>
+
+<style>
+.flora3d-wrap {width:100%; min-width:0; align-self:center; text-align:center; position:relative}
+.flora3d-host {width:100%; height:clamp(210px,52vh,520px); touch-action:none; overflow:hidden}
+.flora3d-toolbar {display:flex; flex-wrap:wrap; justify-content:center; gap:3px; align-items:center}
+.flora3d-toolbar button {font-size:clamp(12px,2.4vmin,18px); padding:4px 8px; margin:2px; min-height:28px}
+.flora3d-toolbar small {font-size:clamp(11px,2.1vmin,16px)}
+.flora3d-wrap[hidden], svg.flora3d-hidden {display:none!important}
+</style>
+<script type="module">
+const svg=document.querySelector('main svg');
+if(svg && window.flower3DState){
+  const wrap=document.createElement('div');
+  wrap.className='flora3d-wrap';
+  wrap.hidden=true;
+  const host=document.createElement('div');
+  host.className='flora3d-host';
+  const tools=document.createElement('div');
+  tools.className='flora3d-toolbar';
+  wrap.append(host,tools);
+  svg.before(wrap);
+  let viewer=null,mode3d=true;
+  const status=document.createElement('small');
+  status.textContent='Model 3D didàctic · Arrossega per girar';
+  const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;tools.append(b);return b;};
+  try{
+    const engine=await import('./floral-3d.js?v=3');
+    wrap.hidden=false;
+    svg.classList.add('flora3d-hidden');
+    viewer=engine.mount(host,window.flower3DState,window.flower3DSelect);
+    button('Frontal',()=>viewer.fit('top'));
+    button('Lateral',()=>viewer.fit('side'));
+    button('3D',()=>viewer.fit('oblique'));
+    const toggle=button('Esquema 2D',()=>{
+      mode3d=!mode3d;
+      svg.classList.toggle('flora3d-hidden',mode3d);
+      host.hidden=!mode3d;
+      toggle.textContent=mode3d?'Esquema 2D':'Model 3D';
+      if(mode3d){viewer.update(true);}
+    });
+    tools.append(status);
+    let queued=false;
+    const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;if(mode3d)viewer.update();});};
+    new MutationObserver(schedule).observe(svg,{childList:true,subtree:true,attributes:true});
+    document.addEventListener('input',schedule);
+    document.addEventListener('click',schedule);
+    window.addEventListener('resize',schedule);
+  }catch(err){
+    wrap.remove();svg.classList.remove('flora3d-hidden');
+    console.warn('Model 3D no disponible; es manté l’esquema 2D.',err);
+  }
+}
+</script>
+
 </body>
 </html>
