@@ -6,23 +6,82 @@
   <title>Calze i corol·la</title>
   <style>
     @import url("https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;600;700&display=swap");
-    * { box-sizing: border-box; }
-    body { margin: 0; background: transparent; color: #3d535d; font: clamp(16px,3.8vmin,32px) Inconsolata,monospace; }
-    main { padding: 10px; max-width: 1000px; margin: auto; }
-    svg { width: 100%; height: auto; max-height: 60dvh; display: block; }
-    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    label { display: block; font-weight: 700; }
-    input { width: 100%; accent-color: #69866a; }
-    p { margin: .25em 0; }
-    button { font: inherit; font-size: .85em; color: inherit; background: #f7f1e8a6; border: 1.5px solid #3d535d; border-radius: 24px; padding: .4em .65em; margin: 3px; cursor: pointer; }
-    button:hover { background: #dce8ed; }
-    #feedback { min-height: 1.2em; }
-    @media(max-width: 360px) { .controls { grid-template-columns: 1fr; } }
+    *{box-sizing:border-box}
+    [hidden]{display:none!important}
+    html,body{margin:0;width:100%;height:100%;background:transparent}
+    body{color:#3d535d;font:clamp(14px,3.6dvh,26px) Inconsolata,monospace}
+    main{
+      height:100dvh;
+      display:grid;
+      grid-template-rows:minmax(0,1fr) auto auto;
+      gap:clamp(3px,1dvh,9px);
+      padding:clamp(5px,1.3dvh,12px);
+    }
+    #visual{
+      min-height:0;
+      min-width:0;
+      display:flex;
+      flex-direction:column;
+      justify-content:stretch;
+    }
+    #model{flex:1;min-height:0;min-width:0;width:100%;position:relative;touch-action:none}
+    #model canvas{display:block;width:100%;height:100%}
+    #model svg{width:100%;height:100%;display:block}
+    #views{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;padding-top:3px}
+    button{font:inherit;color:inherit;background:#f7f1e8b3;border:1px solid #718288;border-radius:20px;padding:.32em .65em;cursor:pointer;touch-action:manipulation;white-space:nowrap;line-height:1.15}
+    button:hover,button:focus-visible{background:#e2ead7}
+    button[aria-pressed=true]{background:#dae8d2;border-color:#58734e;box-shadow:inset 0 0 0 1px #58734e}
+    button:disabled{opacity:.55;cursor:default}
+    #views button{font-size:.77em;min-width:2em}
+    #views small{font-size:.68em}
+    .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(6px,2vw,20px)}
+    .field{min-width:0;border-top:2px solid #9db68b;padding-top:4px}
+    .field.petal{border-color:#d6a5be}
+    .field strong,.field label{display:block;font-weight:700;line-height:1.05}
+    .field output{display:block;font-size:.92em;line-height:1.05}
+    input[type=range]{display:block;width:100%;height:clamp(18px,4.2dvh,32px);margin:2px 0;accent-color:#779769;touch-action:pan-y}
+    .petal input{accent-color:#bd829f}
+    .choices{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+    .choices button{flex:1;font-size:.88em;border-radius:9px;min-width:0;white-space:normal;padding:.38em .42em}
+    footer{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px;min-height:2em}
+    #actions{display:flex;gap:4px;flex-wrap:wrap}
+    #actions button{font-size:.82em}
+    #check{background:#dcebd4}
+    #message{margin:0;font-size:.82em;line-height:1.08;overflow-wrap:anywhere;min-width:0}
+    #message.good{color:#32683b}
+    #message.bad{color:#8f4039}
+    @media(min-aspect-ratio:4/3){
+      html,body{overflow:hidden}
+    }
+    @media(max-width:500px){
+      body{font-size:clamp(13px,3.3dvh,22px)}
+      footer{grid-template-columns:1fr;gap:3px}
+      #actions{justify-content:center}
+      #message{text-align:center}
+      #views small{display:none}
+      .choices button{padding:.32em .35em}
+    }
+    @media(pointer:coarse){
+      button{min-height:36px}
+      #views button{min-width:36px}
+      input[type=range]{min-height:32px}
+    }
+    @media(max-height:360px) and (min-aspect-ratio:4/3){
+      body{font-size:clamp(12px,4dvh,18px)}
+      main{gap:3px;padding:4px}
+      button{min-height:unset}
+      #views button{min-width:unset}
+      #views small{display:none}
+      input[type=range]{min-height:20px}
+      .field{padding-top:2px}
+    }
   </style>
 </head>
 <body>
 <main>
-  <svg viewBox="0 0 640 360" aria-label="Vistes superiors i laterals del calze i la corol·la">
+  <section id="visual">
+    <div id="model">
+      <svg viewBox="0 0 640 360" aria-label="Vistes superiors i laterals del calze i la corol·la">
     <defs>
       <linearGradient id="green" x2="100%" y2="100%"><stop stop-color="#d5dfb8"/><stop offset="1" stop-color="#83a98a"/></linearGradient>
       <linearGradient id="pink" x2="100%" y2="100%"><stop stop-color="#f0d7e3"/><stop offset="1" stop-color="#c18eaf"/></linearGradient>
@@ -38,22 +97,43 @@
     <g id="calyx"></g>
     <g id="corolla"></g>
   </svg>
-  <div class="controls" id="construction">
-    <div><label for="c">Soldadura dels sèpals</label><input id="c" type="range" min="0" max="90" step="10" value="0"><p id="cn"></p></div>
-    <div><label for="p">Soldadura dels pètals</label><input id="p" type="range" min="0" max="90" step="10" value="60"><p id="pn"></p></div>
-  </div>
-  <div id="answers" class="controls" hidden style="display:none"><label>Calze <select id="answerC"><option value="">Selecciona…</option><option value="0">Dialisèpal</option><option value="1">Gamosèpal</option></select></label><label>Corol·la <select id="answerP"><option value="">Selecciona…</option><option value="0">Dialipètala</option><option value="1">Gamopètala</option></select></label></div>
-<p id="task"></p>
-  <button id="challenge">Nou repte</button>
-  <button id="check" hidden>Comprova</button>
-  <button id="free" hidden>Exploració lliure</button>
-  <p id="feedback" aria-live="polite"></p>
+    </div>
+    <div id="views" aria-label="Vistes del model"></div>
+  </section>
+  <section id="construction" class="two">
+    <div class="field">
+      <label for="c">Soldadura dels sèpals</label>
+      <input id="c" type="range" min="0" max="90" step="10" value="0">
+      <output id="cn" for="c"></output>
+    </div>
+    <div class="field petal">
+      <label for="p">Soldadura dels pètals</label>
+      <input id="p" type="range" min="0" max="90" step="10" value="60">
+      <output id="pn" for="p"></output>
+    </div>
+  </section>
+  <section id="answers" class="two" hidden>
+    <div class="field">
+      <strong>Calze</strong>
+      <div id="answerC" class="choices" role="group" aria-label="Tipus de calze"></div>
+    </div>
+    <div class="field petal">
+      <strong>Corol·la</strong>
+      <div id="answerP" class="choices" role="group" aria-label="Tipus de corol·la"></div>
+    </div>
+  </section>
+  <footer>
+    <div id="actions">
+      <button id="challenge">Nou repte</button>
+      <button id="check" hidden>Comprova</button>
+      <button id="free" hidden>Exploració lliure</button>
+    </div>
+    <p id="message" aria-live="polite"></p>
+  </footer>
 </main>
 <script>
-  const $ = id => document.getElementById(id);
-  let target = null, previous=-1;
-  // Five pieces are retained throughout. Fusion is represented by
-  // a continuous basal tube, with free distal lobes.
+  const $=id=>document.getElementById(id);
+  let target=null,previous=-1,answers=[null,null],viewer=null;
   function whorl(cx, value, color, stroke) {
     const f = value / 100;
     const cy = 98;
@@ -90,102 +170,80 @@
     }
     return '<g fill="url(#'+color+')" stroke="'+stroke+'" stroke-width="1.8" stroke-linejoin="round">'+top+side+'</g>';
   }
+
+  function message(text,kind=''){
+    $('message').textContent=text;
+    $('message').className=kind;
+  }
+  function values(){
+    return target||[Number($('c').value),Number($('p').value)];
+  }
   function render(){
-    const c=target?target[0]:Number($('c').value), p=target?target[1]:Number($('p').value);
+    const [c,p]=values();
     $('calyx').innerHTML=whorl(160,c,'green','#789378');
     $('corolla').innerHTML=whorl(480,p,'pink','#98788e');
-    $('cn').textContent=target?'':c?'Gamosèpal':'Dialisèpal';
-    $('pn').textContent=target?'':p?'Gamopètala':'Dialipètala';
-    $('construction').style.display=target?'none':'';
+    $('cn').textContent=c?'Gamosèpal':'Dialisèpal';
+    $('pn').textContent=p?'Gamopètala':'Dialipètala';
+    $('construction').hidden=!!target;
     $('answers').hidden=!target;
-    $('answers').style.display=target?'grid':'none';
-    $('feedback').textContent='';
+    $('check').hidden=$('free').hidden=!target;
+    $('check').disabled=answers.some(a=>a===null);
+    ['answerC','answerP'].forEach((id,j)=>{
+      $(id).querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(answers[j]===i)));
+    });
+    if(viewer)viewer.update();
   }
+  [['answerC',['Dialisèpal','Gamosèpal']],['answerP',['Dialipètala','Gamopètala']]].forEach(([id,names],j)=>{
+    names.forEach((name,i)=>{
+      const b=document.createElement('button');
+      b.type='button';b.textContent=name;
+      b.onclick=()=>{answers[j]=i;message('Classifica els dos verticils.');render();};
+      $(id).append(b);
+    });
+  });
   $('c').oninput=$('p').oninput=render;
   $('challenge').onclick=()=>{
     const pool=[0,1,2,3].filter(i=>i!==previous);
     const code=pool[Math.floor(Math.random()*pool.length)];previous=code;
     const fusion=()=>[30,50,70,90][Math.floor(Math.random()*4)];
     target=[code&1?fusion():0,code&2?fusion():0];
-    $('answerC').value=$('answerP').value='';
-    $('task').textContent='Observa la base de les peces. Classifica el calze i la corol·la.';
-    $('check').hidden=$('free').hidden=false;
+    answers=[null,null];
+    message('Observa la base de les peces.');
     render();
   };
   $('check').onclick=()=>{
-    if(!$('answerC').value||!$('answerP').value){$('feedback').textContent='Completa les dues respostes.';return;}
-    const c=Number($('answerC').value)===Number(target[0]>0),p=Number($('answerP').value)===Number(target[1]>0);
-    $('feedback').textContent='Calze: '+(c?'correcte':'revisa la base dels sèpals')+' · Corol·la: '+(p?'correcte':'revisa la base dels pètals')+'.';
+    if(!target||answers.some(a=>a===null))return;
+    const correct=answers.map((a,i)=>a===Number(target[i]>0));
+    const text='Calze: '+(correct[0]?'correcte':'revisa els sèpals')+' · Corol·la: '+(correct[1]?'correcta':'revisa els pètals')+'.';
+    message(text,correct.every(Boolean)?'good':'bad');
   };
-  $('free').onclick=()=>{
-    target=null;
-    $('task').textContent='';
-    $('check').hidden=$('free').hidden=true;
-    render();
-  };
+  $('free').onclick=()=>{target=null;answers=[null,null];message('');render();};
+  window.flower3DState=()=>{const [c,p]=values();return {kind:'whorls',cf:c/100,pf:p/100,view:'oblique'};};
+  window.setFloralViewer=v=>{viewer=v;};
   render();
 </script>
-<script>
-window.flower3DState=()=>({kind:'whorls',cf:(target?target[0]:Number($('c').value))/100,pf:(target?target[1]:Number($('p').value))/100,view:'oblique'});
-</script>
-
-<style>
-.flora3d-wrap {width:100%; min-width:0; align-self:center; text-align:center; position:relative}
-.flora3d-host {width:100%; height:clamp(210px,52vh,520px); touch-action:none; overflow:hidden}
-.flora3d-toolbar {display:flex; flex-wrap:wrap; justify-content:center; gap:3px; align-items:center}
-.flora3d-toolbar button {font-size:clamp(12px,2.4vmin,18px); padding:4px 8px; margin:2px; min-height:28px}
-.flora3d-toolbar small {font-size:clamp(11px,2.1vmin,16px)}
-.flora3d-wrap[hidden], .flora3d-host[hidden], svg.flora3d-hidden {display:none!important}
-</style>
-<link rel="stylesheet" href="./floral-ui.css?v=9">
-<style>main{display:flex;flex-direction:column;justify-content:center;max-width:none;gap:4px}main>.flora3d-wrap{flex:1;justify-content:center}.flora3d-host{height:clamp(170px,62dvh,820px)}#task:empty,#feedback:empty{display:none}.controls{gap:12px}main>button{align-self:flex-start}select{font:inherit;color:inherit;background:#f7f1e8;border:1px solid #3d535d;border-radius:10px;padding:5px;width:100%}</style>
 <script type="module">
-const svg=document.querySelector('main svg');
-if(svg && window.flower3DState){
-  const wrap=document.createElement('div');
-  wrap.className='flora3d-wrap';
-  wrap.hidden=false;
-
-  const host=document.createElement('div');
-  host.className='flora3d-host';
-  const tools=document.createElement('div');
-  tools.className='flora3d-toolbar';
-  wrap.append(host,tools);
-  host.hidden=true;
-  svg.before(wrap);
-  let viewer=null;
-  const status=document.createElement('small');
-  status.textContent='Carregant model 3D… (versió 4)';
-  tools.append(status);
-  const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;tools.append(b);return b;};
-  try{
-    const engine=await import('./floral-3d.js?v=9');
-    wrap.hidden=false;
-    host.hidden=false;
-    svg.classList.add('flora3d-hidden');
-    viewer=engine.mount(host,window.flower3DState,window.flower3DSelect);
-    button('Frontal',()=>viewer.fit('top'));
-    button('Lateral',()=>viewer.fit('side'));
-    button('3D',()=>viewer.fit('oblique'));
-    button('+',()=>viewer.zoom(.82)).setAttribute('aria-label','Amplia el model');
-    button('−',()=>viewer.zoom(1.22)).setAttribute('aria-label','Redueix el model');
-    status.textContent='Arrossega per girar · Pessiga per ampliar';
-    tools.append(status);
-    let queued=false;
-    const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;viewer.update();});};
-    new MutationObserver(schedule).observe(svg,{childList:true,subtree:true,attributes:true});
-    document.addEventListener('input',schedule);
-    document.addEventListener('click',schedule);
-    window.addEventListener('resize',schedule);
-  }catch(err){
-    host.hidden=true;svg.classList.remove('flora3d-hidden');
-    wrap.hidden=false;
-    status.textContent='3D no disponible (v4): '+(err?.message||String(err));
-    tools.replaceChildren(status);
-    console.warn('Model 3D no disponible; es manté l’esquema 2D.',err);
-  }
+const model=document.getElementById('model');
+const svg=model.querySelector('svg');
+const controls=document.getElementById('views');
+const add=(label,fn,aria)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(aria)b.setAttribute('aria-label',aria);b.onclick=fn;controls.append(b);};
+try{
+  const engine=await import('./floral-3d.js?v=9');
+  svg.hidden=true;
+  const viewer=engine.mount(model,window.flower3DState);
+  window.setFloralViewer(viewer);
+  add('Frontal',()=>viewer.fit('top'));
+  add('Lateral',()=>viewer.fit('side'));
+  add('3D',()=>viewer.fit('oblique'));
+  add('+',()=>viewer.zoom(.82),'Amplia el model');
+  add('−',()=>viewer.zoom(1.22),'Redueix el model');
+  const hint=document.createElement('small');hint.textContent='Arrossega per girar';controls.append(hint);
+}catch(err){
+  svg.hidden=false;
+  model.querySelectorAll('canvas').forEach(c=>c.remove());
+  controls.textContent='Model 3D no disponible.';
+  console.warn(err);
 }
 </script>
-
 </body>
 </html>
