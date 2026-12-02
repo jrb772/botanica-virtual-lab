@@ -1,0 +1,29 @@
+
+/* Transparent Genially embeds. Layout follows the available iframe, not the slide. */
+html,body{width:100%;min-height:100%;margin:0}
+body{font-size:clamp(16px,3.8vmin,30px)}
+main{width:100%;padding:clamp(6px,1.3vmin,14px);gap:clamp(6px,1.6vmin,16px);min-height:100dvh}
+.flora3d-wrap{align-self:stretch;display:flex;flex-direction:column;justify-content:center;min-height:0}
+.flora3d-host{height:clamp(180px,64dvh,820px);flex:none}
+.flora3d-toolbar{gap:4px;padding:2px 0}
+.flora3d-toolbar button{min-width:36px;min-height:34px;font-size:clamp(13px,2.7vmin,20px)}
+.flora3d-toolbar small{font-size:clamp(12px,2.2vmin,17px)}
+button,select{touch-action:manipulation}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #61845e;outline-offset:3px}
+button[aria-pressed=true]{background:#dae8d2;border-color:#58734e}
+input[type=range]{min-height:28px;touch-action:pan-y}
+aside{border-top:0;padding:8px;align-self:center;min-width:0}
+@media(min-aspect-ratio:6/5){
+  main:has(>aside),main:has(>section.controls){grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+  main:has(>aside) .flora3d-host,main:has(>section.controls) .flora3d-host{height:clamp(210px,82dvh,1000px)}
+}
+@media(max-aspect-ratio:6/5){
+  main:has(>aside),main:has(>section.controls){display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}
+  main:has(>aside) .flora3d-host,main:has(>section.controls) .flora3d-host{height:clamp(165px,53dvh,700px)}
+  aside{width:100%;padding:4px}
+}
+@media(pointer:coarse){
+  button,.flora3d-toolbar button{min-height:44px;min-width:44px;padding:7px 12px}
+  select{min-height:44px}
+  input[type=range]{min-height:44px}
+}
