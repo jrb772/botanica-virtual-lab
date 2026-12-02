@@ -142,13 +142,13 @@ if(svg && window.flower3DState){
   wrap.append(host,tools);
   host.hidden=true;
   svg.before(wrap);
-  let viewer=null,mode3d=true;
+  let viewer=null;
   const status=document.createElement('small');
   status.textContent='Carregant model 3D… (versió 4)';
   tools.append(status);
   const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;tools.append(b);return b;};
   try{
-    const engine=await import('./floral-3d.js?v=4');
+    const engine=await import('./floral-3d.js?v=5');
     wrap.hidden=false;
     host.hidden=false;
     svg.classList.add('flora3d-hidden');
@@ -156,17 +156,10 @@ if(svg && window.flower3DState){
     button('Frontal',()=>viewer.fit('top'));
     button('Lateral',()=>viewer.fit('side'));
     button('3D',()=>viewer.fit('oblique'));
-    const toggle=button('Esquema 2D',()=>{
-      mode3d=!mode3d;
-      svg.classList.toggle('flora3d-hidden',mode3d);
-      host.hidden=!mode3d;
-      toggle.textContent=mode3d?'Esquema 2D':'Model 3D';
-      if(mode3d){viewer.update(true);}
-    });
-    status.textContent='Model 3D didàctic · Arrossega per girar (v4)';
+    status.textContent='Arrossega per girar · Roda per ampliar';
     tools.append(status);
     let queued=false;
-    const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;if(mode3d)viewer.update();});};
+    const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;viewer.update();});};
     new MutationObserver(schedule).observe(svg,{childList:true,subtree:true,attributes:true});
     document.addEventListener('input',schedule);
     document.addEventListener('click',schedule);
