@@ -36,12 +36,13 @@ function tone(color,u,v){
   return c.lerp(new T.Color(0xf9e6c6),.42*Math.pow(1-u,3)+.09*vein).multiplyScalar(.92+.09*Math.sin(Math.PI*v));
 }
 function polar(r,a,y){return [r*Math.cos(a),y,r*Math.sin(a)];}
-function whorl(parent,{n=5,color='pink',fusion=0,base=0,outer=false,sym=0,offset=0,cut=false,id='corolla',scale=1}={}){
+function whorl(parent,{n=5,color='pink',fusion=0,base=0,outer=false,sym=0,offset=0,cut=false,id='corolla',scale=1,tepal=false}={}){
   if(!n||color==='none')return;
   const c=palette[color]||palette.pink;
   const f=Math.min(.94,Math.max(0,fusion));
-  const len=scale*(outer?(color==='green'?1.38:1.75):2.15);
-  const height=scale*(outer?(color==='green'?.38:.93):1.02);
+  const narrow=outer&&color==='green'&&!tepal;
+  const len=scale*(outer?(narrow?1.38:1.75):2.15);
+  const height=scale*(outer?(narrow?.38:.93):1.02);
   const start=outer?.39:.35;
   const phase=offset;
   // A continuous basal tube, not a disc superimposed on separate petals.
@@ -63,8 +64,8 @@ function whorl(parent,{n=5,color='pink',fusion=0,base=0,outer=false,sym=0,offset
     const profile=(u,v)=>{
       const t=f+(1-f)*u;
       const r=start+len*Math.pow(t,.88)*(1+(size-1)*u);
-      const bulge=outer&&color==='green'?Math.sin(Math.PI*u)**.85:Math.sin(Math.PI*u*.89)**.72;
-      const wide=(outer&&color==='green'?.43:.86)*scale*bulge;
+      const bulge=narrow?Math.sin(Math.PI*u)**.85:Math.sin(Math.PI*u*.89)**.72;
+      const wide=(narrow?.43:.86)*scale*bulge;
       const startW=f?rimR*Math.sin(Math.PI/n):.018;
       const w=startW*(1-u)+wide*(1-f*.25);
       const lateral=(v*2-1)*w;
@@ -176,16 +177,28 @@ function flower(parent,c){
   const recept=ell(parent,0,-.05,0,.55,.13,.55,materials.green,'receptacle');
   if(base>0){
     // Adnate receptacular tissue surrounds the ovary to the insertion level.
-    surface(parent,(u,v)=>polar(.44+.15*u,cut?Math.PI+v*Math.PI:v*TAU,base*u),24,84,materials.green,'receptacle');
+    const outerR=u=>.48+.12*u;
+    const ovaryR=(y,a)=>.43*Math.pow(Math.max(0,Math.sin(Math.PI*y/1.12)),.65)*(1+.055*Math.cos(3*a));
+    surface(parent,(u,v)=>polar(outerR(u),cut?Math.PI+v*Math.PI:v*TAU,base*u),24,84,materials.green,'receptacle');
+    if(cut)for(const a of [0,Math.PI])surface(parent,(u,v)=>{
+      const y=base*u,r=ovaryR(y,a);
+      return polar(r+(outerR(u)-r)*v,a,y);
+    },32,6,materials.cut,'receptacle');
+    surface(parent,(u,v)=>{
+      const a=cut?Math.PI+v*Math.PI:v*TAU,r=ovaryR(base,a);
+      return polar(r+(outerR(1)-r)*u,a,base);
+    },5,84,materials.cut,'receptacle');
   }
   const a=new T.Group(),b=new T.Group(),s=new T.Group(),g=new T.Group();
   parent.add(a,b,s,g);
   const exp=c.exploded?1:0;
   a.position.y=base-exp*.20;b.position.y=base+exp*.72;s.position.y=base+exp*1.45;g.position.y=exp*2.15;
-  whorl(a,{n:c.outer==='none'?0:5,color:c.outer||'green',outer:true,fusion:c.cf||0,offset:Math.PI/5,sym:c.sym||0,cut,id:'calze'});
-  whorl(b,{n:c.inner==='none'?0:5,color:c.inner||'pink',fusion:c.pf||0,sym:c.sym||0,cut,id:'corolla'});
+  const tepal=c.outer&&c.inner&&c.outer===c.inner&&c.outer!=='none';
+  whorl(a,{n:c.outer==='none'?0:5,color:c.outer||'green',outer:true,tepal,fusion:c.cf||0,offset:Math.PI/5,sym:c.sym||0,cut,id:'calze'});
+  whorl(b,{n:c.inner==='none'?0:5,color:c.inner||'pink',tepal,fusion:c.pf||0,sym:c.sym||0,cut,id:'corolla'});
   stamens(s,c.stam??10,0,c.stamMode||'free',cut);
   ovary(g,{kind:c.plane!==undefined?'mono':c.gyn||'sync',plac:c.plac||'axial',section:cut?'long':'none'});
+  if(c.showInsertion)tube(parent,[[-1.42,base,.03],[0,base,.03],[1.42,base,.03]],.012,mat(0xaf323d),'plane');
   for(const [id,obj] of [['calze',a],['corolla',b],['androceu',s],['gineceu',g]])if((c.hidden||[]).includes(id)){obj.visible=false;obj.traverse(o=>{if(o.isMesh)o.raycast=()=>{};});}
 }
 function anther(parent,section){
