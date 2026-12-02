@@ -50,10 +50,12 @@
       <ellipse cx="300" cy="105" rx="23" ry="8" fill="#83a98a"/>
     </svg>
     <aside>
-      <p><strong>Verticil extern</strong></p>
+      <div id="construction"><p><strong>Verticil extern</strong></p>
       <div class="choices" id="outerButtons"></div>
       <p><strong>Verticil intern</strong></p>
-      <div class="choices" id="innerButtons"></div>
+      <div class="choices" id="innerButtons"></div></div>
+<div id="answers" hidden></div>
+<button id="separate">Separa els verticils</button>
       <p id="result" aria-live="polite"></p>
       <p id="detail"></p>
       <button id="challenge">Nou repte</button>
@@ -70,7 +72,7 @@
       ['Diclamídia heteroclamídia', 'Els dos verticils es diferencien en calze i corol·la.']
     ];
     const state = { outer: 'green', inner: 'pink' };
-    let target = null;
+    let target = null, answer=null, previous=-1, separated=false;
     const options = [['none','Absent'],['green','Sepaloide'],['pink','Petaloide']];
     for (const key of ['outer','inner']) {
       const holder = document.getElementById(key+'Buttons');
@@ -82,6 +84,12 @@
         holder.append(button);
       }
     }
+    const answers=document.getElementById('answers');
+    types.forEach(([label],i)=>{
+      const b=document.createElement('button');b.textContent=label;
+      b.onclick=()=>{answer=i;render();};answers.append(b);
+    });
+    document.getElementById('separate').onclick=()=>{separated=!separated;render();};
     function classify() {
       const n = Number(state.outer !== 'none') + Number(state.inner !== 'none');
       if (n < 2) return n;
@@ -102,20 +110,25 @@
       const i = classify();
       document.getElementById('result').textContent = target === null
         ? (i < 0 ? 'Configuració no prevista en aquest model' : types[i][0])
-        : 'Construeix una flor '+types[target][0].toLowerCase()+'.';
-      document.getElementById('detail').textContent = target === null && i >= 0 ? types[i][1] : '';
+        : 'Quin tipus de periant presenta aquesta flor?';
+      document.getElementById('detail').textContent = target === null && i >= 0 ? types[i][1] : 'Observa el nombre de verticils i compara les peces.';
       document.getElementById('feedback').textContent = '';
+      document.getElementById('construction').hidden=target!==null;
+      answers.hidden=target===null;
+      answers.querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-pressed',String(j===answer)));
+      document.getElementById('separate').textContent=separated?'Reuneix els verticils':'Separa els verticils';
       document.getElementById('check').hidden = target === null;
       document.getElementById('explore').hidden = target === null;
     }
     document.getElementById('challenge').onclick = () => {
-      target = Math.floor(Math.random()*types.length);
-      state.outer = 'none';
-      state.inner = 'none';
+      const pool=[0,1,2,3].filter(i=>i!==previous);
+      target=pool[Math.floor(Math.random()*pool.length)];previous=target;answer=null;separated=false;
+      const examples=[['none','none'],[Math.random()<.5?'green':'pink','none'],Math.random()<.5?['pink','pink']:['green','green'],['green','pink']];
+      [state.outer,state.inner]=examples[target];
       render();
     };
     document.getElementById('check').onclick = () => {
-      document.getElementById('feedback').textContent = classify() === target
+      document.getElementById('feedback').textContent = answer===null?'Selecciona una resposta.':answer === target
         ? 'Correcte! '+types[target][1]
         : 'Revisa el nombre de verticils i si les seves peces són semblants o diferenciades.';
     };
@@ -123,7 +136,7 @@
     render();
   </script>
 <script>
-window.flower3DState=()=>({kind:'flower',outer:state.outer,inner:state.inner,stam:5});
+window.flower3DState=()=>({kind:'flower',outer:state.outer,inner:state.inner,stam:5,exploded:separated});
 </script>
 
 <style>
@@ -154,7 +167,7 @@ if(svg && window.flower3DState){
   tools.append(status);
   const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;tools.append(b);return b;};
   try{
-    const engine=await import('./floral-3d.js?v=5');
+    const engine=await import('./floral-3d.js?v=7');
     wrap.hidden=false;
     host.hidden=false;
     svg.classList.add('flora3d-hidden');
