@@ -25,7 +25,7 @@
       justify-content:stretch;
     }
     #model{flex:1;min-height:0;min-width:0;width:100%;position:relative;touch-action:none}
-    #model canvas{display:block;width:100%;height:100%}
+    #model canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
     #model svg{width:100%;height:100%;display:block}
     #views{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;padding-top:3px}
     button{font:inherit;color:inherit;background:#f7f1e8b3;border:1px solid #718288;border-radius:20px;padding:.32em .65em;cursor:pointer;touch-action:manipulation;white-space:nowrap;line-height:1.15}
@@ -133,7 +133,7 @@
 </main>
 <script>
   const $=id=>document.getElementById(id);
-  let target=null,previous=-1,answers=[null,null],viewer=null;
+  let target=null,previous=-1,answers=[null,null],viewer=null,queued=false;
   function whorl(cx, value, color, stroke) {
     const f = value / 100;
     const cy = 98;
@@ -191,13 +191,13 @@
     ['answerC','answerP'].forEach((id,j)=>{
       $(id).querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(answers[j]===i)));
     });
-    if(viewer)viewer.update();
+    if(viewer&&!queued){queued=true;requestAnimationFrame(()=>{queued=false;viewer.update();});}
   }
   [['answerC',['Dialisèpal','Gamosèpal']],['answerP',['Dialipètala','Gamopètala']]].forEach(([id,names],j)=>{
     names.forEach((name,i)=>{
       const b=document.createElement('button');
       b.type='button';b.textContent=name;
-      b.onclick=()=>{answers[j]=i;message('Classifica els dos verticils.');render();};
+      b.onclick=()=>{answers[j]=i;message(answers.every(a=>a!==null)?'Comprova la teva resposta.':'Classifica els dos verticils.');render();};
       $(id).append(b);
     });
   });
@@ -228,7 +228,7 @@ const svg=model.querySelector('svg');
 const controls=document.getElementById('views');
 const add=(label,fn,aria)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(aria)b.setAttribute('aria-label',aria);b.onclick=fn;controls.append(b);};
 try{
-  const engine=await import('./floral-3d.js?v=9');
+  const engine=await import('./floral-3d.js?v=11');
   svg.hidden=true;
   const viewer=engine.mount(model,window.flower3DState);
   window.setFloralViewer(viewer);
