@@ -50,7 +50,7 @@ function whorl(parent,{n=5,color='pink',fusion=0,base=0,outer=false,sym=0,offset
   const rimY=base+height*Math.sin(f*Math.PI*.72)+f*.32;
   if(f>0){
     surface(parent,(u,v)=>{
-      const a=cut?Math.PI+v*Math.PI:phase+v*TAU;
+      const a=cut?Math.PI+v*Math.PI:phase-Math.PI/n+v*TAU;
       const r=start+(rimR-start)*Math.pow(u,1.35);
       return polar(r,a,base+(rimY-base)*u);
     },24,100,petalMat,id,(u,v)=>tone(c,u*f,v*n%1));
@@ -67,9 +67,9 @@ function whorl(parent,{n=5,color='pink',fusion=0,base=0,outer=false,sym=0,offset
       const bulge=narrow?Math.sin(Math.PI*u)**.85:Math.sin(Math.PI*u*.89)**.72;
       const wide=(narrow?.43:.86)*scale*bulge;
       const startW=f?rimR*Math.sin(Math.PI/n):.018;
-      const w=startW*(1-u)+wide*(1-f*.25);
+      const w=Math.min(startW*(1-u)+wide*(1-f*.25),r*Math.tan(Math.PI/n)*(.94-.06*u));
       const lateral=(v*2-1)*w;
-      const y=base+height*Math.sin(t*Math.PI*.72)+t*.32+raise*u+.26*(v*2-1)**2*Math.sin(Math.PI*u)+.07*Math.cos(v*TAU*3)*u*u;
+      const y=base+height*Math.sin(t*Math.PI*.72)+t*.32+raise*u+.26*(v*2-1)**2*Math.sin(Math.PI*u)+.045*Math.cos(v*TAU*3)*u*u+(outer?-.035:0)*Math.sin(Math.PI*t);
       const blend=f?Math.pow(1-u,3):0;
       const x=r*Math.cos(a)-lateral*Math.sin(a)+skew*u;
       const z=r*Math.sin(a)+lateral*Math.cos(a);
@@ -240,10 +240,33 @@ export function mount(host,getState,onPart){
     camera.lookAt(focus);renderer.render(scene,camera);
   }
   function fit(view='oblique'){
-    const box=new T.Box3().setFromObject(group),size=box.getSize(new T.Vector3());
-    focus=box.getCenter(new T.Vector3());
-    radius=Math.max(2,Math.max(size.x,size.y,size.z)*1.75/Math.min(1,camera.aspect));
-    theta=0;phi=view==='top'?.015:view==='side'?Math.PI/2:1.02;cameraUpdate();
+    theta=0;phi=view==='top'?.015:view==='side'?Math.PI/2:1.02;
+    group.updateMatrixWorld(true);
+    const points=[];
+    group.traverseVisible(o=>{
+      if(!o.isMesh||!o.geometry)return;
+      const a=o.geometry.getAttribute('position');
+      if(!a)return;
+      for(let i=0;i<a.count;i+=Math.max(1,Math.floor(a.count/200))){
+        points.push(new T.Vector3().fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld));
+      }
+    });
+    if(!points.length){focus.set(0,0,0);radius=4;cameraUpdate();return;}
+    const direction=new T.Vector3(Math.sin(phi)*Math.sin(theta),Math.cos(phi),Math.sin(phi)*Math.cos(theta));
+    const right=new T.Vector3(0,1,0).cross(direction).normalize();
+    const up=direction.clone().cross(right).normalize();
+    const extent=(axis)=>{let lo=Infinity,hi=-Infinity;for(const p of points){const x=p.dot(axis);lo=Math.min(lo,x);hi=Math.max(hi,x);}return [lo,hi];};
+    const [l,r]=extent(right),[b,t]=extent(up),[z0,z1]=extent(direction);
+    focus=right.clone().multiplyScalar((l+r)/2).addScaledVector(up,(b+t)/2).addScaledVector(direction,(z0+z1)/2);
+    const half=Math.tan(camera.fov*Math.PI/360);
+    const margin=.84;
+    let distance=0;
+    for(const p of points){
+      const d=p.clone().sub(focus);
+      distance=Math.max(distance,d.dot(direction)+Math.max(Math.abs(d.dot(right))/(half*camera.aspect*margin),Math.abs(d.dot(up))/(half*margin)));
+    }
+    radius=Math.max(.65,distance+.08);
+    cameraUpdate();
   }
   function update(force=false){
     const c=getState(),key=JSON.stringify(c);
@@ -274,14 +297,47 @@ export function mount(host,getState,onPart){
     if(next!==viewKey||force){viewKey=next;fit(v);}else cameraUpdate();
   }
   function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();fit(getState().view||'oblique');}
-  let down=null,moved=false;
+  const pointers=new Map();
+  let dragged=false,startPoint=null;
   const canvas=renderer.domElement;
-  canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};moved=false;canvas.setPointerCapture(e.pointerId);});
-  canvas.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.abs(dx)+Math.abs(dy)>2)moved=true;theta-=dx*.009;phi=Math.max(.015,Math.min(Math.PI-.015,phi+dy*.009));down={x:e.clientX,y:e.clientY};cameraUpdate();});
-  canvas.addEventListener('pointerup',e=>{if(down&&!moved&&onPart){const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);const hit=ray.intersectObject(group,true).find(h=>h.object.userData.part);if(hit)onPart(hit.object.userData.part);}down=null;});
-  canvas.addEventListener('pointercancel',()=>down=null);
-  canvas.addEventListener('wheel',e=>{e.preventDefault();radius=Math.max(1.2,Math.min(35,radius*Math.exp(e.deltaY*.001)));cameraUpdate();},{passive:false});
+  canvas.setAttribute('aria-label','Model tridimensional interactiu');
+  canvas.setAttribute('tabindex','0');
+  function zoom(factor){radius=Math.max(.4,Math.min(50,radius*factor));cameraUpdate();}
+  function separation(){const p=[...pointers.values()];return p.length>=2?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0;}
+  canvas.addEventListener('pointerdown',e=>{
+    if(!pointers.size){dragged=false;startPoint={x:e.clientX,y:e.clientY};}
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size>1)dragged=true;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove',e=>{
+    const old=pointers.get(e.pointerId);if(!old)return;
+    const before=separation(),dx=e.clientX-old.x,dy=e.clientY-old.y;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size>=2){const after=separation();if(before>4&&after>4)zoom(before/after);dragged=true;return;}
+    if(startPoint&&Math.hypot(e.clientX-startPoint.x,e.clientY-startPoint.y)>5)dragged=true;
+    if(dragged){theta-=dx*.009;phi=Math.max(.015,Math.min(Math.PI-.015,phi+dy*.009));cameraUpdate();}
+  });
+  canvas.addEventListener('pointerup',e=>{
+    if(pointers.size===1&&!dragged&&onPart){
+      const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();
+      ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);
+      const hit=ray.intersectObject(group,true).find(h=>h.object.userData.part);
+      if(hit)onPart(hit.object.userData.part);
+    }
+    pointers.delete(e.pointerId);
+  });
+  canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);dragged=true;});
+  canvas.addEventListener('lostpointercapture',e=>pointers.delete(e.pointerId));
+  canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001));},{passive:false});
+  canvas.addEventListener('keydown',e=>{
+    if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-'].includes(e.key))return;
+    e.preventDefault();
+    if(e.key==='+'||e.key==='=')zoom(.85);
+    else if(e.key==='-')zoom(1.18);
+    else{theta+=(e.key==='ArrowLeft'?-.15:e.key==='ArrowRight'?.15:0);phi=Math.max(.015,Math.min(Math.PI-.015,phi+(e.key==='ArrowUp'?-.15:e.key==='ArrowDown'?.15:0)));cameraUpdate();}
+  });
   new ResizeObserver(resize).observe(host);
   resize();update(true);
-  return {update,fit};
+  return {update,fit,zoom};
 }
