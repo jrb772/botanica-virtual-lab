@@ -1,0 +1,253 @@
+// Shared procedural botanical teaching models. Three.js r170, pinned.
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+const TAU=Math.PI*2;
+const palette={pink:0xc96b9e,green:0x76974b,gold:0xd9a63d,cream:0xf4deb0,style:0x91ab5a};
+const mat=(color,extra={})=>new T.MeshStandardMaterial({color,roughness:.72,side:T.DoubleSide,...extra});
+const materials={green:mat(palette.green),gold:mat(palette.gold),cream:mat(palette.cream),style:mat(palette.style),wall:mat(0x9cb866),cut:mat(0xc8d89a),locule:mat(0xf1dfb5),pollen:mat(0xd79c2c)};
+function mesh(parent,geo,m,id){const o=new T.Mesh(geo,m);o.userData.part=id;parent.add(o);return o;}
+function ell(parent,x,y,z,rx,ry,rz,m,id){const o=mesh(parent,new T.SphereGeometry(1,28,20),m,id);o.scale.set(rx,ry,rz);o.position.set(x,y,z);return o;}
+function tube(parent,pts,r,m,id){return mesh(parent,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p))),24,r,8,false),m,id);}
+function surface(parent,fn,nu,nv,m,id,shade){
+  const pos=[],col=[],idx=[];
+  for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){
+    const u=i/nu,v=j/nv;
+    pos.push(...fn(u,v));
+    if(shade){const c=shade(u,v);col.push(c.r,c.g,c.b);}
+    if(i<nu&&j<nv){const a=i*(nv+1)+j;idx.push(a,a+nv+1,a+1,a+1,a+nv+1,a+nv+2);}
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  if(shade)geo.setAttribute('color',new T.Float32BufferAttribute(col,3));
+  geo.setIndex(idx);geo.computeVertexNormals();
+  return mesh(parent,geo,m,id);
+}
+const petalMat=mat(0xffffff,{vertexColors:true});
+function tone(color,u,v){
+  const c=new T.Color(color);
+  // Fine longitudinal veins, pale base and gently darker margin.
+  const vein=Math.pow(Math.max(0,Math.cos(v*10*Math.PI)),22);
+  return c.lerp(new T.Color(0xf9e6c6),.42*Math.pow(1-u,3)+.09*vein).multiplyScalar(.92+.09*Math.sin(Math.PI*v));
+}
+function polar(r,a,y){return [r*Math.cos(a),y,r*Math.sin(a)];}
+function whorl(parent,{n=5,color='pink',fusion=0,base=0,outer=false,sym=0,offset=0,cut=false,id='corolla',scale=1}={}){
+  if(!n||color==='none')return;
+  const c=palette[color]||palette.pink;
+  const f=Math.min(.94,Math.max(0,fusion));
+  const len=scale*(outer?(color==='green'?1.38:1.75):2.15);
+  const height=scale*(outer?(color==='green'?.38:.93):1.02);
+  const start=outer?.39:.35;
+  const phase=offset;
+  // A continuous basal tube, not a disc superimposed on separate petals.
+  const rimR=start+len*Math.pow(f,.88);
+  const rimY=base+height*Math.sin(f*Math.PI*.72)+f*.32;
+  if(f>0){
+    surface(parent,(u,v)=>{
+      const a=phase+v*TAU*(cut?.5:1)+(cut?Math.PI:0);
+      const r=start+(rimR-start)*Math.pow(u,1.35);
+      return polar(r,a,base+(rimY-base)*u);
+    },24,100,petalMat,id,(u,v)=>tone(c,u*f,v*n%1));
+  }
+  for(let k=0;k<n;k++){
+    const a=phase+TAU*k/n;
+    if(cut&&Math.sin(a)>.12)continue;
+    let size=1,raise=0,skew=0;
+    if(sym===1){size=.80+.30*Math.cos(a);raise=.30*Math.cos(a);}
+    if(sym===2){size=[1.28,.77,1.08,.61,1.13][k%5];raise=.23*Math.sin(k*2.7);skew=.28*Math.cos(k*2.3);}
+    const profile=(u,v)=>{
+      const t=f+(1-f)*u;
+      const r=start+len*Math.pow(t,.88)*(1+(size-1)*u);
+      const bulge=outer&&color==='green'?Math.sin(Math.PI*u)**.85:Math.sin(Math.PI*u*.89)**.72;
+      const wide=(outer&&color==='green'?.43:.86)*scale*bulge;
+      const startW=f?rimR*Math.sin(Math.PI/n):.018;
+      const w=startW*(1-u)+wide*(1-f*.25);
+      const lateral=(v*2-1)*w;
+      const y=base+height*Math.sin(t*Math.PI*.72)+t*.32+raise*u+.26*(v*2-1)**2*Math.sin(Math.PI*u)+.07*Math.sin(v*TAU*3+k)*u*u;
+      return [r*Math.cos(a)-lateral*Math.sin(a)+skew*u,y,r*Math.sin(a)+lateral*Math.cos(a)];
+    };
+    surface(parent,profile,32,20,petalMat,id,(u,v)=>tone(c,f+(1-f)*u,v));
+    // Organic midrib with very low relief.
+    const vein=Array.from({length:12},(_,i)=>{const p=profile(.04+i*.082,.5);p[1]+=.012;return p;});
+    tube(parent,vein,.009*scale,mat(new T.Color(c).lerp(new T.Color(0xf5dfb8),.25)),id);
+  }
+}
+function stamens(parent,n=10,base=0,mode='free',cut=false,id='androceu'){
+  if(!n)return;
+  if(mode==='mono'||mode==='di'){
+    const groups=mode==='mono'?1:2;
+    for(let i=0;i<groups;i++){
+      const count=groups===1?n:n-1;
+      if(i===1)break;
+      const sweep=groups===1?TAU:TAU*(n-1)/n;
+      surface(parent,(u,v)=>polar(.43+.12*u,v*sweep-.10,base+u*.88),16,count*8,materials.cream,id);
+    }
+  }
+  for(let i=0;i<n;i++){
+    const two=n===10&&mode==='free';
+    const a=two?TAU*(i%5)/5+(i<5?0:Math.PI/5):TAU*i/n;
+    if(cut&&Math.sin(a)>.15)continue;
+    const r=two&&i>=5?.57:.84, h=two&&i>=5?1.44:1.64;
+    const p0=polar(mode==='free'?.30:.43,a,base);
+    const p1=polar(r*.64,a,base+.72);
+    const p2=polar(r,a,base+h);
+    tube(parent,[p0,p1,p2],.035,materials.cream,id);
+    for(const delta of [-.075,.075]){
+      const p=polar(r,a,base+h+.13);
+      const o=ell(parent,p[0]+delta*Math.sin(a),p[1],p[2]-delta*Math.cos(a),.073,.20,.095,materials.gold,id);o.rotation.y=-a;
+    }
+  }
+}
+function ovary(parent,{kind='sync',plac='axial',section='none',base=0,large=false}={}){
+  if(kind==='absent')return;
+  const r=large?.87:.43,h=large?1.58:1.12;
+  const lobes=kind==='mono'?1:3;
+  const isLong=section==='long',isCross=section==='cross';
+  const y0=base;
+  if(kind==='apo'&&section==='none'){
+    for(let k=0;k<3;k++){
+      const a=k*TAU/3, p=polar(r*.90,a,base);
+      const group=new T.Group();group.position.set(p[0],0,p[2]);parent.add(group);
+      ell(group,0,base+h*.43,0,r*.58,h*.44,r*.58,materials.wall,'ovari');
+      tube(group,[[0,base+h*.77,0],[.06,base+h*1.05,0],[.09,base+h*1.18,0]],.04,materials.style,'estil');
+      ell(group,.09,base+h*1.18,0,.105,.055,.10,materials.style,'estigma');
+    }
+    return;
+  }
+  const shape=(u,a)=>r*Math.pow(Math.sin(Math.PI*u),.65)*(1+(lobes===3?.055*Math.cos(3*a):0));
+  const top=isCross?.52:1;
+  const a0=isLong?Math.PI:0, sweep=isLong?Math.PI:TAU;
+  surface(parent,(u,v)=>{const t=u*top,a=a0+v*sweep;return polar(shape(t,a),a,y0+h*t);},36,84,materials.wall,section==='none'?'ovari':'paret');
+  if(section!=='none'){
+    // Cut faces retain the wall thickness and expose the locular cavity.
+    const inner=.79;
+    surface(parent,(u,v)=>{const t=u*top,a=a0+v*sweep;return polar(shape(t,a)*inner,a,y0+h*t);},30,72,materials.locule,'locul');
+    if(isCross){
+      surface(parent,(u,v)=>{const a=TAU*v;return polar(shape(top,a)*(inner+(1-inner)*u),a,y0+h*top);},3,84,materials.cut,'paret');
+    }else{
+      for(const a of [0,Math.PI])surface(parent,(u,v)=>polar(shape(u,a)*(inner+(1-inner)*v),a,y0+h*u),36,4,materials.cut,'paret');
+    }
+    if(plac==='axial'||plac==='central'){
+      ell(parent,0,y0+h*top*.50,0,r*.12,h*top*.48,r*.12,materials.style,'placenta');
+    }
+    if(plac==='axial'){
+      for(let k=0;k<3;k++){
+        const a=(k+.5)*TAU/3;
+        if(isLong&&Math.sin(a)>.01)continue;
+        surface(parent,(u,v)=>polar(shape(u*top,a)*inner*v,a,y0+h*u*top),30,5,materials.cut,'locul');
+      }
+    }
+    const count=plac==='marginal'?1:plac==='basal'?1:3;
+    for(let k=0;k<count;k++){
+      const a=plac==='marginal'?Math.PI:(k*TAU/3);
+      if(isLong&&Math.sin(a)>.05)continue;
+      const rows=plac==='basal'?[.15]:isCross?[.41]:[.30,.49,.68];
+      for(const t of rows){
+        const edge=plac==='marginal'||plac==='parietal';
+        const rad=plac==='basal'?0:edge?shape(t,a)*.70:r*.28;
+        const p=polar(rad,a,y0+h*t);
+        if(edge)tube(parent,[polar(shape(t,a)*.81,a,p[1]),p],.024,materials.style,'placenta');
+        if(plac==='axial'||plac==='central')tube(parent,[[0,p[1],0],p],.025,materials.style,'placenta');
+        ell(parent,...p,r*.14,h*.064,r*.115,materials.cream,'primordis');
+      }
+    }
+  }
+  if(!isCross){
+    tube(parent,[[0,base+h*.95,0],[.02,base+h+.35,0],[0,base+h+.72,0]],large?.055:.035,materials.style,'estil');
+    for(let k=0;k<lobes;k++){const a=k*TAU/lobes,p=polar(large?.13:.075,a,base+h+.72);ell(parent,...p,large?.12:.08,.06,large?.12:.08,materials.style,'estigma');}
+  }
+}
+function flower(parent,c){
+  const base=(c.pos||0)*.56, cut=c.section==='long';
+  const stem=ell(parent,0,-.55,0,.12,.65,.12,materials.green,'peduncle');
+  const recept=ell(parent,0,-.05,0,.55,.13,.55,materials.green,'receptacle');
+  if(base>0){
+    // Adnate receptacular tissue surrounds the ovary to the insertion level.
+    surface(parent,(u,v)=>polar(.44+.15*u,cut?Math.PI+v*Math.PI:v*TAU,base*u),24,84,materials.green,'receptacle');
+  }
+  const a=new T.Group(),b=new T.Group(),s=new T.Group(),g=new T.Group();
+  parent.add(a,b,s,g);
+  const exp=c.exploded?1:0;
+  a.position.y=base-exp*.20;b.position.y=base+exp*.72;s.position.y=base+exp*1.45;g.position.y=exp*2.15;
+  whorl(a,{n:c.outer==='none'?0:5,color:c.outer||'green',outer:true,fusion:c.cf||0,offset:Math.PI/5,sym:c.sym||0,cut,id:'calze'});
+  whorl(b,{n:c.inner==='none'?0:5,color:c.inner||'pink',fusion:c.pf||0,sym:c.sym||0,cut,id:'corolla'});
+  stamens(s,c.stam??10,0,c.stamMode||'free',cut);
+  ovary(g,{kind:c.gyn||'sync',plac:c.plac||'axial',section:cut?'long':'none'});
+}
+function anther(parent,section){
+  if(!section){
+    tube(parent,[[0,-1.3,0],[-.1,-.4,0],[0,.35,0]],.075,materials.cream,'filament');
+    for(const x of [-.32,.32])ell(parent,x,.8,0,.31,.72,.33,materials.gold,'teques');
+    ell(parent,0,.72,0,.12,.61,.12,materials.cream,'connectiu');
+    return;
+  }
+  // Transverse cut of two thecae, each with two pollen sacs.
+  for(const x of [-.52,.52]){
+    ell(parent,x,0,0,.51,.28,.84,materials.gold,'teques');
+    for(const z of [-.40,.40]){
+      ell(parent,x,.23,z,.32,.085,.32,materials.cream,'sacs');
+      for(let k=0;k<12;k++){const a=k*2.399,r=.25*Math.sqrt((k+.5)/12);ell(parent,x+r*Math.cos(a),.32,z+r*Math.sin(a),.034,.034,.034,materials.pollen,'pollen');}
+    }
+  }
+  ell(parent,0,.03,0,.16,.28,.32,materials.style,'connectiu');
+}
+
+export function mount(host,getState,onPart){
+  const scene=new T.Scene(), camera=new T.PerspectiveCamera(36,1,.05,100);
+  const renderer=new T.WebGLRenderer({alpha:true,antialias:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.setClearColor(0x000000,0);
+  renderer.outputColorSpace=T.SRGBColorSpace;
+  renderer.toneMapping=T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.35;
+  host.append(renderer.domElement);
+  renderer.domElement.style.cssText='display:block;width:100%;height:100%;touch-action:none;cursor:grab';
+  scene.add(new T.HemisphereLight(0xfff9ef,0x89917b,2.1));
+  const key=new T.DirectionalLight(0xfff5e8,2.3);key.position.set(4,7,5);scene.add(key);
+  const fill=new T.DirectionalLight(0xc9d9ff,1.3);fill.position.set(-5,3,-4);scene.add(fill);
+  let group=new T.Group();scene.add(group);
+  let focus=new T.Vector3(0,.6,0),radius=8,theta=.15,phi=1.05,previous='',viewKey='';
+  function cameraUpdate(){
+    camera.position.copy(focus).add(new T.Vector3(radius*Math.sin(phi)*Math.sin(theta),radius*Math.cos(phi),radius*Math.sin(phi)*Math.cos(theta)));
+    camera.lookAt(focus);renderer.render(scene,camera);
+  }
+  function fit(view='oblique'){
+    const box=new T.Box3().setFromObject(group),size=box.getSize(new T.Vector3());
+    focus=box.getCenter(new T.Vector3());
+    radius=Math.max(2,Math.max(size.x,size.y,size.z)*1.75/Math.min(1,camera.aspect));
+    theta=0;phi=view==='top'?.015:view==='side'?Math.PI/2:1.02;cameraUpdate();
+  }
+  function update(force=false){
+    const c=getState(),key=JSON.stringify(c);
+    if(key===previous&&!force)return;
+    previous=key;
+    group.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&!Object.values(materials).includes(o.material)&&o.material!==petalMat)o.material.dispose();});
+    scene.remove(group);group=new T.Group();scene.add(group);
+    if(c.kind==='whorls'){
+      for(const [x,color,fusion,id] of [[-2.1,'green',c.cf,'calze'],[2.1,'pink',c.pf,'corolla']]){
+        const w=new T.Group();w.position.x=x;group.add(w);whorl(w,{color,fusion,outer:color==='green',id,scale:.82});
+      }
+    }else if(c.kind==='stamen'||c.kind==='anther')anther(group,c.kind==='anther');
+    else if(c.kind==='ovary')ovary(group,{kind:c.gyn,plac:c.plac,section:c.section,large:true});
+    else if(c.kind==='andro'){
+      stamens(group,c.stam,0,c.stamMode);
+      ell(group,0,-.06,0,.57,.10,.57,materials.green,'receptacle');
+    }else flower(group,c);
+    if(c.plane!==undefined){
+      const a=c.plane*Math.PI/180;
+      tube(group,[polar(2.8,a,2.08),polar(0,a,2.08),polar(-2.8,a,2.08)],.025,mat(0xaf323d),'plane');
+    }
+    const v=c.view||'oblique',next=c.kind+'|'+v+'|'+(c.exploded||false)+'|'+(c.section||'');
+    if(next!==viewKey||force){viewKey=next;fit(v);}else cameraUpdate();
+  }
+  function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();fit(getState().view||'oblique');}
+  let down=null,moved=false;
+  const canvas=renderer.domElement;
+  canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY};moved=false;canvas.setPointerCapture(e.pointerId);});
+  canvas.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.abs(dx)+Math.abs(dy)>2)moved=true;theta-=dx*.009;phi=Math.max(.015,Math.min(Math.PI-.015,phi+dy*.009));down={x:e.clientX,y:e.clientY};cameraUpdate();});
+  canvas.addEventListener('pointerup',e=>{if(down&&!moved&&onPart){const r=canvas.getBoundingClientRect(),ray=new T.Raycaster();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);const hit=ray.intersectObject(group,true).find(h=>h.object.userData.part);if(hit)onPart(hit.object.userData.part);}down=null;});
+  canvas.addEventListener('pointercancel',()=>down=null);
+  canvas.addEventListener('wheel',e=>{e.preventDefault();radius=Math.max(1.2,Math.min(35,radius*Math.exp(e.deltaY*.001)));cameraUpdate();},{passive:false});
+  new ResizeObserver(resize).observe(host);
+  resize();update(true);
+  return {update,fit};
+}
