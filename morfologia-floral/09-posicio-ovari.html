@@ -138,6 +138,8 @@ window.flower3DState=()=>({kind:'flower',pos:target===null?Number(level.value):t
 .flora3d-toolbar small {font-size:clamp(11px,2.1vmin,16px)}
 .flora3d-wrap[hidden], .flora3d-host[hidden], svg.flora3d-hidden {display:none!important}
 </style>
+<link rel="stylesheet" href="./floral-ui.css?v=9">
+<style>main{display:grid;align-items:center}@media(max-aspect-ratio:6/5){main{display:flex;flex-direction:column}}</style>
 <script type="module">
 const svg=document.querySelector('main svg');
 if(svg && window.flower3DState){
@@ -158,7 +160,7 @@ if(svg && window.flower3DState){
   tools.append(status);
   const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;tools.append(b);return b;};
   try{
-    const engine=await import('./floral-3d.js?v=8');
+    const engine=await import('./floral-3d.js?v=9');
     wrap.hidden=false;
     host.hidden=false;
     svg.classList.add('flora3d-hidden');
@@ -166,7 +168,9 @@ if(svg && window.flower3DState){
     button('Frontal',()=>viewer.fit('top'));
     button('Lateral',()=>viewer.fit('side'));
     button('3D',()=>viewer.fit('oblique'));
-    status.textContent='Arrossega per girar · Roda per ampliar';
+    button('+',()=>viewer.zoom(.82)).setAttribute('aria-label','Amplia el model');
+    button('−',()=>viewer.zoom(1.22)).setAttribute('aria-label','Redueix el model');
+    status.textContent='Arrossega per girar · Pessiga per ampliar';
     tools.append(status);
     let queued=false;
     const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;viewer.update();});};
