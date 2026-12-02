@@ -30,6 +30,7 @@ input{width:100%}
 </svg>
 <aside>
 <div id="choices"></div>
+<div id="inspect"><button id="whole">Androceu complet</button><button id="oneStamen">Amplia un estam</button><button id="antherCut">Tall de l’antera</button></div>
 <input id="angle" type="range" min="0" max="180" step="1" value="0" aria-label="Angle del pla de simetria" hidden>
 <p id="result" style="font-weight:700"></p>
 <p id="detail"></p>
@@ -45,7 +46,7 @@ const details=["Un verticil de cinc estams.","Dos verticils de cinc estams.","Fi
 const kind="andro";
 
 const $=id=>document.getElementById(id);
-let current=0,target=null,angle=0,answer=null,previous=-1;
+let current=0,target=null,angle=0,answer=null,previous=-1,organView='andro';
 const circle=(x,y,r,fill,stroke='#69866a')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2"/>';
 const line=(x,y,a,b,c='#3d535d')=>'<path d="M'+x+' '+y+'L'+a+' '+b+'" stroke="'+c+'" stroke-width="3" fill="none"/>';
 const ellipse=(x,y,rx,ry,f,rot=0)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+f+'" stroke="#74847a" stroke-width="2" transform="rotate('+rot+' '+x+' '+y+')"/>';
@@ -75,7 +76,7 @@ names.forEach((n,i)=>{
   const b=document.createElement('button');
   b.textContent=n;
   b.onclick=()=>{
-    if(target===null)current=i;
+    if(target===null){current=i;organView='andro';}
     else answer=i;
     render();
   };
@@ -84,7 +85,7 @@ names.forEach((n,i)=>{
 $('challenge').onclick=()=>{
   const pool=names.map((_,i)=>i).filter(i=>i!==previous);
   current=pool[Math.floor(Math.random()*pool.length)];
-  previous=current;target=current;answer=null;
+  previous=current;target=current;answer=null;organView='andro';
   render();
 };
 $('check').onclick=()=>{
@@ -97,7 +98,10 @@ render();
 
 </script>
 <script>
-window.flower3DState=()=>({kind:'andro',stam:current===0?5:10,stamMode:['free','free','mono','di'][current],view:'oblique'});
+$('whole').onclick=()=>{organView='andro';};
+$('oneStamen').onclick=()=>{organView='stamen';};
+$('antherCut').onclick=()=>{organView='anther';};
+window.flower3DState=()=>({kind:organView,stam:current===0?5:10,stamMode:['free','free','mono','di'][current],view:organView==='anther'?'top':organView==='stamen'?'side':'oblique'});
 </script>
 
 <style>
@@ -128,7 +132,7 @@ if(svg && window.flower3DState){
   tools.append(status);
   const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;tools.append(b);return b;};
   try{
-    const engine=await import('./floral-3d.js?v=7');
+    const engine=await import('./floral-3d.js?v=8');
     wrap.hidden=false;
     host.hidden=false;
     svg.classList.add('flora3d-hidden');
