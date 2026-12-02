@@ -84,8 +84,9 @@
 </g>
 </svg>
 <section class="controls">
-<label for="level">Nivell d'inserció floral</label>
-<input id="level" type="range" min="0" max="2" step="1" value="0">
+<div id="construction"><label for="level">Nivell d'inserció floral</label>
+<input id="level" type="range" min="0" max="2" step="1" value="0"></div>
+<div id="answers" hidden></div>
 <p id="description">
 </p>
 <button id="challenge">Nou repte</button>
@@ -100,20 +101,25 @@
 const level=document.querySelector('#level'),organs=document.querySelector('#organs'),cup=document.querySelector('#cup'),desc=document.querySelector('#description'),feedback=document.querySelector('#feedback');
 const names=['Ovari súper','Ovari semiínfer','Ovari ínfer'];
 const explanations=['Les peces florals s’insereixen per sota de l’ovari.','Les peces florals s’insereixen a una altura intermèdia de l’ovari, parcialment adnats els teixits circumdants.','Les peces florals s’insereixen per damunt de l’ovari, envoltat de teixits adnats.'];
-let target=null;
+let target=null,answer=null,previous=-1;
+const answers=document.querySelector('#answers');
+names.forEach((name,i)=>{const b=document.createElement('button');b.textContent=name;b.onclick=()=>{answer=i;draw()};answers.append(b)});
 function draw() {
-let i=Number(level.value),y=[265,210,155][i];
+let i=target===null?Number(level.value):target,y=[265,210,155][i];
 organs.setAttribute('transform','translate(0 '+y+')');
 cup.setAttribute('d','M285 275 Q235 270 245 '+y+' L257 '+y+' Q250 265 300 267 Q350 265 343 '+y+' L355 '+y+' Q365 270 315 275 Z');
-desc.textContent=target===null?names[i]+': '+explanations[i]:'Construeix una flor amb '+names[target].toLowerCase()+'.';
+desc.textContent=target===null?names[i]+': '+explanations[i]:'On se situa l’ovari respecte de la inserció dels altres verticils?';
+document.querySelector('#construction').hidden=target!==null;
+answers.hidden=target===null;
+answers.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===answer)));
 feedback.textContent='';
 }
 level.oninput=draw;
 document.querySelector('#challenge').onclick=()=> {
-target=Math.floor(Math.random()*3);
+const pool=[0,1,2].filter(i=>i!==previous);target=pool[Math.floor(Math.random()*pool.length)];previous=target;answer=null;
 draw()};
 document.querySelector('#check').onclick=()=> {
-feedback.textContent=target===null?'Activa un repte per comprovar la resposta.':Number(level.value)===target?'Correcte. '+explanations[target]:'Revisa el nivell d’inserció respecte a l’ovari.'};
+feedback.textContent=target===null?'Activa un repte per comprovar la resposta.':answer===null?'Selecciona una resposta.':answer===target?'Correcte. '+explanations[target]:'Revisa el nivell d’inserció respecte a l’ovari.'};
 document.querySelector('#explore').onclick=()=> {
 target=null;
 draw()};
@@ -121,7 +127,7 @@ draw();
 
 </script>
 <script>
-window.flower3DState=()=>({kind:'flower',pos:Number(level.value),section:'long',view:'side',stam:5});
+window.flower3DState=()=>({kind:'flower',pos:target===null?Number(level.value):target,section:'long',view:'side',stam:5});
 </script>
 
 <style>
@@ -152,7 +158,7 @@ if(svg && window.flower3DState){
   tools.append(status);
   const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;tools.append(b);return b;};
   try{
-    const engine=await import('./floral-3d.js?v=5');
+    const engine=await import('./floral-3d.js?v=7');
     wrap.hidden=false;
     host.hidden=false;
     svg.classList.add('flora3d-hidden');
