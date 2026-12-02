@@ -43,7 +43,7 @@ function whorl(parent,{n=5,color='pink',fusion=0,base=0,outer=false,sym=0,offset
   const rimY=base+height*Math.sin(f*Math.PI*.72)+f*.32;
   if(f>0){
     surface(parent,(u,v)=>{
-      const a=phase+v*TAU*(cut?.5:1)+(cut?Math.PI:0);
+      const a=cut?Math.PI+v*Math.PI:phase+v*TAU;
       const r=start+(rimR-start)*Math.pow(u,1.35);
       return polar(r,a,base+(rimY-base)*u);
     },24,100,petalMat,id,(u,v)=>tone(c,u*f,v*n%1));
@@ -62,8 +62,15 @@ function whorl(parent,{n=5,color='pink',fusion=0,base=0,outer=false,sym=0,offset
       const startW=f?rimR*Math.sin(Math.PI/n):.018;
       const w=startW*(1-u)+wide*(1-f*.25);
       const lateral=(v*2-1)*w;
-      const y=base+height*Math.sin(t*Math.PI*.72)+t*.32+raise*u+.26*(v*2-1)**2*Math.sin(Math.PI*u)+.07*Math.sin(v*TAU*3+k)*u*u;
-      return [r*Math.cos(a)-lateral*Math.sin(a)+skew*u,y,r*Math.sin(a)+lateral*Math.cos(a)];
+      const y=base+height*Math.sin(t*Math.PI*.72)+t*.32+raise*u+.26*(v*2-1)**2*Math.sin(Math.PI*u)+.07*Math.cos(v*TAU*3)*u*u;
+      const blend=f?Math.pow(1-u,3):0;
+      const x=r*Math.cos(a)-lateral*Math.sin(a)+skew*u;
+      const z=r*Math.sin(a)+lateral*Math.cos(a);
+      const junction=polar(rimR,a+(v*2-1)*Math.PI/n,rimY);
+      const linearBase=polar(rimR,a,rimY);
+      const correctionX=junction[0]-(linearBase[0]-(v*2-1)*startW*Math.sin(a));
+      const correctionZ=junction[2]-(linearBase[2]+(v*2-1)*startW*Math.cos(a));
+      return [x+blend*correctionX,y,z+blend*correctionZ];
     };
     surface(parent,profile,32,20,petalMat,id,(u,v)=>tone(c,f+(1-f)*u,v));
     // Organic midrib with very low relief.
@@ -178,6 +185,7 @@ function anther(parent,section){
     tube(parent,[[0,-1.3,0],[-.1,-.4,0],[0,.35,0]],.075,materials.cream,'filament');
     for(const x of [-.32,.32])ell(parent,x,.8,0,.31,.72,.33,materials.gold,'teques');
     ell(parent,0,.72,0,.12,.61,.12,materials.cream,'connectiu');
+    ell(parent,0,1.43,0,.24,.055,.17,materials.gold,'antera');
     return;
   }
   // Transverse cut of two thecae, each with two pollen sacs.
