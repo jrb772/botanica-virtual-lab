@@ -45,7 +45,7 @@ const details=["Androceu i gineceu funcionals.","Només androceu funcional.","No
 const kind="sex";
 
 const $=id=>document.getElementById(id);
-let current=0,target=null,angle=0;
+let current=0,target=null,angle=0,answer=null,previous=-1;
 const circle=(x,y,r,fill,stroke='#69866a')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2"/>';
 const line=(x,y,a,b,c='#3d535d')=>'<path d="M'+x+' '+y+'L'+a+' '+b+'" stroke="'+c+'" stroke-width="3" fill="none"/>';
 const ellipse=(x,y,rx,ry,f,rot=0)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+f+'" stroke="#74847a" stroke-width="2" transform="rotate('+rot+' '+x+' '+y+')"/>';
@@ -61,13 +61,38 @@ if(kind==='plac'){g=ellipse(250,210,130,145,green)+ellipse(250,210,110,125,'#fff
 if(kind==='sex'||kind==='quiz'){g=ellipse(250,330,65,10,green)+line(250,340,250,390,'#69866a');if(kind==='sex'||i>0){g+=ellipse(155,250,40,100,kind==='quiz'&&i===2?pink:green,-45)+ellipse(345,250,40,100,kind==='quiz'&&i===2?pink:green,45);}if(kind==='sex'||i>1)g+=ellipse(165,190,40,100,pink,-25)+ellipse(335,190,40,100,pink,25);if(kind==='quiz'||i===0||i===1){for(let x of [205,295])g+=line(x,320,x,170,'#b48b39')+ellipse(x,160,12,24,gold);}if(kind==='quiz'||i===0||i===2)g+=ellipse(250,270,35,55,green)+line(250,215,250,100,'#69866a')+ellipse(250,95,22,8,green);}
 $('drawing').innerHTML=g;
 }
-function render(){draw(current);$('result').textContent=target===null?names[current]:kind==='quiz'?'Identifica el tipus de periant representat.':'Construeix: '+names[target];$('detail').textContent=target===null?details[current]:'';$('feedback').textContent='';$('choices').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===current&&!(kind==='quiz'&&target!==null))));}
-names.forEach((n,i)=>{let b=document.createElement('button');b.textContent=n;b.onclick=()=>{if(kind==='quiz'&&target!==null){$('feedback').textContent=i===target?'Correcte! '+details[i]:'Torna-ho a provar.';}else{current=i;render();}};$('choices').append(b);});
-$('challenge').onclick=()=>{target=Math.floor(Math.random()*names.length);if(kind==='quiz')current=target;render();};
-$('check').onclick=()=>{$('feedback').textContent=target===null?'Activa un repte.':current===target?'Correcte! '+details[current]:'Torna-ho a provar.';};
-$('free').onclick=()=>{target=null;render();};
-if(kind==='quiz')$('check').hidden=true;
-if(kind==='sym'){$('angle').hidden=false;$('angle').oninput=e=>{angle=Number(e.target.value);draw(current);};}
+
+function render(){
+  draw(current);
+  $('result').textContent=target===null?names[current]:"Quin tipus de flor observes?";
+  $('detail').textContent=target===null?details[current]:"Identifica els òrgans reproductors presents. En aquests models, els òrgans presents es consideren funcionals.";
+  $('feedback').textContent='';
+  $('check').hidden=target===null;
+  $('free').hidden=target===null;
+  $('choices').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===(target===null?current:answer))));
+}
+names.forEach((n,i)=>{
+  const b=document.createElement('button');
+  b.textContent=n;
+  b.onclick=()=>{
+    if(target===null)current=i;
+    else answer=i;
+    render();
+  };
+  $('choices').append(b);
+});
+$('challenge').onclick=()=>{
+  const pool=names.map((_,i)=>i).filter(i=>i!==previous);
+  current=pool[Math.floor(Math.random()*pool.length)];
+  previous=current;target=current;answer=null;
+  render();
+};
+$('check').onclick=()=>{
+  if(answer===null){$('feedback').textContent='Selecciona una resposta.';return;}
+  $('feedback').textContent=answer===target?'Correcte! '+details[target]:'Torna-ho a provar. '+"Identifica els òrgans reproductors presents. En aquests models, els òrgans presents es consideren funcionals.";
+};
+$('free').onclick=()=>{target=null;answer=null;render();};
+
 render();
 
 </script>
@@ -103,7 +128,7 @@ if(svg && window.flower3DState){
   tools.append(status);
   const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;tools.append(b);return b;};
   try{
-    const engine=await import('./floral-3d.js?v=5');
+    const engine=await import('./floral-3d.js?v=7');
     wrap.hidden=false;
     host.hidden=false;
     svg.classList.add('flora3d-hidden');
