@@ -38,11 +38,12 @@
     <g id="calyx"></g>
     <g id="corolla"></g>
   </svg>
-  <div class="controls">
+  <div class="controls" id="construction">
     <div><label for="c">Soldadura dels sèpals</label><input id="c" type="range" min="0" max="90" step="10" value="0"><p id="cn"></p></div>
     <div><label for="p">Soldadura dels pètals</label><input id="p" type="range" min="0" max="90" step="10" value="60"><p id="pn"></p></div>
   </div>
-  <p id="task"></p>
+  <div id="answers" class="controls" hidden style="display:none"><label>Calze <select id="answerC"><option value="">Selecciona…</option><option value="0">Dialisèpal</option><option value="1">Gamosèpal</option></select></label><label>Corol·la <select id="answerP"><option value="">Selecciona…</option><option value="0">Dialipètala</option><option value="1">Gamopètala</option></select></label></div>
+<p id="task"></p>
   <button id="challenge">Nou repte</button>
   <button id="check" hidden>Comprova</button>
   <button id="free" hidden>Exploració lliure</button>
@@ -50,7 +51,7 @@
 </main>
 <script>
   const $ = id => document.getElementById(id);
-  let target = null;
+  let target = null, previous=-1;
   // Five pieces are retained throughout. Fusion is represented by
   // a continuous basal tube, with free distal lobes.
   function whorl(cx, value, color, stroke) {
@@ -90,23 +91,31 @@
     return '<g fill="url(#'+color+')" stroke="'+stroke+'" stroke-width="1.8" stroke-linejoin="round">'+top+side+'</g>';
   }
   function render(){
-    const c=Number($('c').value), p=Number($('p').value);
+    const c=target?target[0]:Number($('c').value), p=target?target[1]:Number($('p').value);
     $('calyx').innerHTML=whorl(160,c,'green','#789378');
     $('corolla').innerHTML=whorl(480,p,'pink','#98788e');
     $('cn').textContent=target?'':c?'Gamosèpal':'Dialisèpal';
     $('pn').textContent=target?'':p?'Gamopètala':'Dialipètala';
+    $('construction').style.display=target?'none':'';
+    $('answers').hidden=!target;
+    $('answers').style.display=target?'grid':'none';
     $('feedback').textContent='';
   }
   $('c').oninput=$('p').oninput=render;
   $('challenge').onclick=()=>{
-    target=[Math.random()<.5,Math.random()<.5];
-    $('task').textContent='Construeix un calze '+(target[0]?'gamosèpal':'dialisèpal')+' i una corol·la '+(target[1]?'gamopètala':'dialipètala')+'.';
+    const pool=[0,1,2,3].filter(i=>i!==previous);
+    const code=pool[Math.floor(Math.random()*pool.length)];previous=code;
+    const fusion=()=>[30,50,70,90][Math.floor(Math.random()*4)];
+    target=[code&1?fusion():0,code&2?fusion():0];
+    $('answerC').value=$('answerP').value='';
+    $('task').textContent='Observa la base de les peces. Classifica el calze i la corol·la.';
     $('check').hidden=$('free').hidden=false;
     render();
   };
   $('check').onclick=()=>{
-    const ok=Boolean(Number($('c').value))===target[0] && Boolean(Number($('p').value))===target[1];
-    $('feedback').textContent=ok?'Correcte!':'Revisa quines peces estan soldades per la base.';
+    if(!$('answerC').value||!$('answerP').value){$('feedback').textContent='Completa les dues respostes.';return;}
+    const c=Number($('answerC').value)===Number(target[0]>0),p=Number($('answerP').value)===Number(target[1]>0);
+    $('feedback').textContent='Calze: '+(c?'correcte':'revisa la base dels sèpals')+' · Corol·la: '+(p?'correcte':'revisa la base dels pètals')+'.';
   };
   $('free').onclick=()=>{
     target=null;
@@ -117,7 +126,7 @@
   render();
 </script>
 <script>
-window.flower3DState=()=>({kind:'whorls',cf:Number($('c').value)/100,pf:Number($('p').value)/100,view:'oblique'});
+window.flower3DState=()=>({kind:'whorls',cf:(target?target[0]:Number($('c').value))/100,pf:(target?target[1]:Number($('p').value))/100,view:'oblique'});
 </script>
 
 <style>
@@ -148,7 +157,7 @@ if(svg && window.flower3DState){
   tools.append(status);
   const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;tools.append(b);return b;};
   try{
-    const engine=await import('./floral-3d.js?v=5');
+    const engine=await import('./floral-3d.js?v=7');
     wrap.hidden=false;
     host.hidden=false;
     svg.classList.add('flora3d-hidden');
