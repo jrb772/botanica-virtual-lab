@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dissecció floral</title>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;600;700&display=swap");
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: #344c55;
+      background: transparent;
+      font: clamp(16px, 3.8vmin, 32px) Inconsolata, monospace;
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+      gap: 12px;
+      padding: 10px;
+      min-height: 100dvh;
+      align-items: center;
+    }
+    svg { width: 100%; max-height: 76dvh; overflow: visible; }
+    aside { padding: 12px; background: #ffffffc9; border-radius: 14px; }
+    button {
+      font: inherit;
+      font-size: .85em;
+      color: inherit;
+      border: 1px solid #81958a;
+      border-radius: 8px;
+      background: #ffffffd9;
+      padding: .45em .65em;
+      margin: 3px;
+      cursor: pointer;
+    }
+    button:hover, button:focus-visible { background: #e2eddf; }
+    button[aria-pressed="true"] { background: #dce9d5; }
+    .part { cursor: pointer; transition: transform .45s ease, opacity .2s; }
+    .part:hover, .part:focus { filter: drop-shadow(0 0 3px #344c55); outline: none; }
+    .part.selected { filter: drop-shadow(0 0 3px #344c55); }
+    .label { font: 18px Inconsolata, monospace; fill: #344c55; pointer-events: none; }
+    .leader { stroke: #344c55; stroke-width: 1.4; fill: none; }
+    #detail { min-height: 3em; line-height: 1.25; }
+    #name { font-weight: 700; }
+    @media (max-aspect-ratio: 1/1) {
+      main { display: block; min-height: 0; }
+      svg { max-height: 58dvh; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <svg id="scene" viewBox="0 0 600 440" role="group" aria-label="Model interactiu de la flor"></svg>
+    <aside>
+      <div id="actions"></div>
+      <p id="name" aria-live="polite"></p>
+      <p id="detail" aria-live="polite"></p>
+    </aside>
+  </main>
+  <script>
+    // Model esquemàtic en secció longitudinal: només es mostren
+    // les peces visibles en el pla de tall, no la merositat total.
+    const scene = document.querySelector('#scene');
+    const actions = document.querySelector('#actions');
+    const name = document.querySelector('#name');
+    const detail = document.querySelector('#detail');
+    let view = 'flower';
+    let exploded = false;
+    let selected = '';
+    const info = {
+      calze: ['Calze', 'Conjunt de sèpals. Generalment protegeix la flor abans de l’antesi.'],
+      corolla: ['Corol·la', 'Conjunt de pètals. Pot contribuir a l’atracció dels pol·linitzadors.'],
+      androceu: ['Androceu', 'Conjunt d’estams, on es produeix el pol·len.'],
+      gineceu: ['Gineceu', 'Conjunt de carpels, que contenen els primordis seminals.'],
+      receptacle: ['Receptacle floral', 'Zona de l’eix floral on s’insereixen les peces florals.'],
+      peduncle: ['Peduncle floral', 'Eix que sosté la flor.'],
+      filament: ['Filament', 'Part de l’estam que sosté l’antera.'],
+      antera: ['Antera', 'Part de l’estam que conté els sacs pol·línics.'],
+      teques: ['Teques', 'Dues regions de l’antera típica, cadascuna amb dos sacs pol·línics inicialment.'],
+      connectiu: ['Connectiu', 'Teixit que uneix les dues teques.'],
+      sacs: ['Sacs pol·línics', 'Microsporangis on es formen els grans de pol·len.'],
+      pollen: ['Pol·len', 'Grans que contenen el gametòfit masculí.'],
+      estigma: ['Estigma', 'Regió receptora del pol·len.'],
+      estil: ['Estil', 'Regió que connecta l’estigma amb l’ovari, quan és present.'],
+      ovari: ['Ovari', 'Regió del carpel que conté els primordis seminals.'],
+      paret: ['Paret de l’ovari', 'Teixit que delimita la cavitat ovàrica.'],
+      locul: ['Lòcul', 'Cavitat interna de l’ovari.'],
+      placenta: ['Placenta', 'Teixit on s’insereixen els primordis seminals.'],
+      primordis: ['Primordis seminals', 'Estructures que poden donar lloc a les llavors després de la fecundació.']
+    };
+
+    function part(id, shape, transform = '') {
+      return '<g class="part" data-id="' + id + '" tabindex="0" role="button" aria-label="' +
+        info[id][0] + '" transform="' + transform + '">' + shape + '</g>';
+    }
+
+    function label(x, y, text, x2, y2) {
+      return '<path class="leader" d="M' + x2 + ' ' + y2 + ' L' + x + ' ' + (y-5) +
+        '"/><text class="label" x="' + x + '" y="' + y + '">' + text + '</text>';
+    }
+
+    function flower() {
+      const t = (x,y) => exploded ? 'translate(' + x + ' ' + y + ')' : '';
+      return [
+        part('peduncle', '<path d="M287 325H313V412H287Z" fill="#709b64"/>'),
+        part('receptacle', '<ellipse cx="300" cy="325" rx="76" ry="13" fill="#b9d5a5" stroke="#527b46" stroke-width="2"/>'),
+        part('corolla', '<g fill="#c68cae" stroke="#965a7e" stroke-width="2"><path d="M248 320Q125 290 105 165Q212 153 248 320Z"/><path d="M352 320Q475 290 495 165Q388 153 352 320Z"/></g>', t(0,-95)),
+        part('calze', '<g fill="#709b64" stroke="#527b46" stroke-width="2"><path d="M245 325Q140 345 75 280Q180 258 245 325Z"/><path d="M355 325Q460 345 525 280Q420 258 355 325Z"/></g>', t(0,45)),
+        part('androceu', '<g stroke="#b48b39" stroke-width="6" fill="none"><path d="M265 320Q220 255 220 205M335 320Q380 255 380 205"/></g><g fill="#e2b64c" stroke="#b48b39"><ellipse cx="220" cy="193" rx="12" ry="23"/><ellipse cx="380" cy="193" rx="12" ry="23"/></g>', t(0,-45)),
+        part('gineceu', '<ellipse cx="300" cy="264" rx="43" ry="56" fill="#b8d987" stroke="#47683d" stroke-width="2"/><path d="M300 208V112" stroke="#47683d" stroke-width="9"/><ellipse cx="300" cy="109" rx="23" ry="8" fill="#709b64"/>', t(0,-95))
+      ].join('');
+    }
+
+    function stamen(section) {
+      if (section) {
+        let sacs = '';
+        for (const [x,y] of [[225,140],[225,260],[375,140],[375,260]]) {
+          sacs += '<ellipse cx="'+x+'" cy="'+y+'" rx="48" ry="47" fill="#fff1bc" stroke="#b48b39" stroke-width="3"/>';
+        }
+        let pollen = '';
+        for (const [x,y] of [[225,140],[225,260],[375,140],[375,260]]) {
+          for (const [dx,dy] of [[-15,-12],[12,-16],[0,8],[-17,18],[18,17]]) {
+            pollen += '<circle cx="'+(x+dx)+'" cy="'+(y+dy)+'" r="6" fill="#d9a13d" stroke="#a87525"/>';
+          }
+        }
+        return part('teques','<ellipse cx="225" cy="200" rx="75" ry="125" fill="#e2b64c"/><ellipse cx="375" cy="200" rx="75" ry="125" fill="#e2b64c"/>') +
+          part('connectiu','<path d="M275 165Q300 150 325 165V235Q300 250 275 235Z" fill="#c49b58" stroke="#98743a"/>') +
+          part('sacs',sacs) + part('pollen',pollen);
+      }
+      return part('filament','<path d="M300 380Q290 270 300 210" stroke="#b48b39" stroke-width="13" fill="none" stroke-linecap="round"/>') +
+        part('antera','<rect x="236" y="58" width="128" height="160" rx="50" fill="#e2b64c" stroke="#b48b39" stroke-width="2"/>') +
+        part('teques','<ellipse cx="267" cy="138" rx="29" ry="76" fill="#f1ca64" stroke="#b48b39"/><ellipse cx="333" cy="138" rx="29" ry="76" fill="#f1ca64" stroke="#b48b39"/>') +
+        part('connectiu','<path d="M300 75V205" stroke="#98743a" stroke-width="10" stroke-linecap="round"/>');
+    }
+
+    function gynoecium(section) {
+      return part('estigma','<ellipse cx="300" cy="53" rx="38" ry="13" fill="#709b64" stroke="#47683d" stroke-width="2"/>') +
+        part('estil','<path d="M300 65V178" stroke="#47683d" stroke-width="14"/>') +
+        (section ?
+          part('paret','<ellipse cx="300" cy="272" rx="105" ry="106" fill="#b8d987" stroke="#47683d" stroke-width="3"/>') +
+          part('locul','<ellipse cx="300" cy="272" rx="81" ry="83" fill="#f7f4df" stroke="#789454" stroke-width="2"/>') +
+          part('placenta','<path d="M234 230Q213 272 234 314" stroke="#709b64" stroke-width="13" fill="none"/>') +
+          part('primordis','<g fill="#f0d998" stroke="#789454" stroke-width="2"><path d="M233 239L255 239M225 271L255 271M233 303L255 303" stroke="#709b64" stroke-width="4"/><ellipse cx="267" cy="239" rx="15" ry="11"/><ellipse cx="267" cy="271" rx="15" ry="11"/><ellipse cx="267" cy="303" rx="15" ry="11"/></g>')
+          : part('ovari','<ellipse cx="300" cy="272" rx="105" ry="106" fill="#b8d987" stroke="#47683d" stroke-width="3"/>'));
+    }
+
+    function button(text, fn) {
+      const b = document.createElement('button');
+      b.textContent = text;
+      b.onclick = fn;
+      actions.appendChild(b);
+    }
+
+    function select(id) {
+      selected = id;
+      name.textContent = info[id][0];
+      detail.textContent = info[id][1];
+      scene.querySelectorAll('.part').forEach(p => p.classList.toggle('selected',p.dataset.id === id));
+      controls();
+    }
+
+    function controls() {
+      actions.replaceChildren();
+      if (view === 'flower') {
+        button(exploded ? 'Reconstrueix la flor' : 'Desmunta la flor', () => {
+          exploded = !exploded;
+          render();
+        });
+        if (selected === 'androceu') button('Amplia un estam', () => go('stamen'));
+        if (selected === 'gineceu') button('Amplia el gineceu', () => go('gynoecium'));
+      } else {
+        button('Torna a la flor', () => go('flower'));
+        if (view === 'stamen') button('Tall transversal de l’antera', () => go('anther'));
+        if (view === 'anther') button('Estam complet', () => go('stamen'));
+        if (view === 'gynoecium') button('Tall longitudinal de l’ovari', () => go('ovary'));
+        if (view === 'ovary') button('Gineceu complet', () => go('gynoecium'));
+      }
+    }
+
+    function go(next) {
+      view = next;
+      selected = '';
+      render();
+    }
+
+    function render() {
+      scene.innerHTML = view === 'flower' ? flower() :
+        view === 'stamen' || view === 'anther' ? stamen(view === 'anther') :
+        gynoecium(view === 'ovary');
+      scene.querySelectorAll('.part').forEach(p => {
+        p.addEventListener('pointerenter', () => select(p.dataset.id));
+        p.addEventListener('click', () => select(p.dataset.id));
+        p.addEventListener('focus', () => select(p.dataset.id));
+        p.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            select(p.dataset.id);
+          }
+        });
+      });
+      if (selected) select(selected);
+      else {
+        name.textContent = '';
+        detail.textContent = 'Selecciona una estructura per descobrir-ne el nom i la funció.';
+      }
+      controls();
+    }
+
+    render();
+  </script>
+</body>
+</html>
