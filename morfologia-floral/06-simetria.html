@@ -81,27 +81,31 @@ window.flower3DState=()=>({kind:'flower',sym:current,plane:angle,stam:5,view:'to
 .flora3d-toolbar {display:flex; flex-wrap:wrap; justify-content:center; gap:3px; align-items:center}
 .flora3d-toolbar button {font-size:clamp(12px,2.4vmin,18px); padding:4px 8px; margin:2px; min-height:28px}
 .flora3d-toolbar small {font-size:clamp(11px,2.1vmin,16px)}
-.flora3d-wrap[hidden], svg.flora3d-hidden {display:none!important}
+.flora3d-wrap[hidden], .flora3d-host[hidden], svg.flora3d-hidden {display:none!important}
 </style>
 <script type="module">
 const svg=document.querySelector('main svg');
 if(svg && window.flower3DState){
   const wrap=document.createElement('div');
   wrap.className='flora3d-wrap';
-  wrap.hidden=true;
+  wrap.hidden=false;
+
   const host=document.createElement('div');
   host.className='flora3d-host';
   const tools=document.createElement('div');
   tools.className='flora3d-toolbar';
   wrap.append(host,tools);
+  host.hidden=true;
   svg.before(wrap);
   let viewer=null,mode3d=true;
   const status=document.createElement('small');
-  status.textContent='Model 3D didàctic · Arrossega per girar';
+  status.textContent='Carregant model 3D… (versió 4)';
+  tools.append(status);
   const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;tools.append(b);return b;};
   try{
-    const engine=await import('./floral-3d.js?v=3');
+    const engine=await import('./floral-3d.js?v=4');
     wrap.hidden=false;
+    host.hidden=false;
     svg.classList.add('flora3d-hidden');
     viewer=engine.mount(host,window.flower3DState,window.flower3DSelect);
     button('Frontal',()=>viewer.fit('top'));
@@ -114,6 +118,7 @@ if(svg && window.flower3DState){
       toggle.textContent=mode3d?'Esquema 2D':'Model 3D';
       if(mode3d){viewer.update(true);}
     });
+    status.textContent='Model 3D didàctic · Arrossega per girar (v4)';
     tools.append(status);
     let queued=false;
     const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;if(mode3d)viewer.update();});};
@@ -122,7 +127,10 @@ if(svg && window.flower3DState){
     document.addEventListener('click',schedule);
     window.addEventListener('resize',schedule);
   }catch(err){
-    wrap.remove();svg.classList.remove('flora3d-hidden');
+    host.hidden=true;svg.classList.remove('flora3d-hidden');
+    wrap.hidden=false;
+    status.textContent='3D no disponible (v4): '+(err?.message||String(err));
+    tools.replaceChildren(status);
     console.warn('Model 3D no disponible; es manté l’esquema 2D.',err);
   }
 }
