@@ -30,6 +30,7 @@ input{width:100%}
 </svg>
 <aside>
 <div id="choices"></div>
+<label for="angle">Orientació del pla de simetria</label>
 <input id="angle" type="range" min="0" max="180" step="1" value="0" aria-label="Angle del pla de simetria" hidden>
 <p id="result" style="font-weight:700"></p>
 <p id="detail"></p>
@@ -45,7 +46,7 @@ const details=["Diversos plans de simetria.","Un únic pla de simetria.","Cap pl
 const kind="sym";
 
 const $=id=>document.getElementById(id);
-let current=0,target=null,angle=0;
+let current=0,target=null,angle=0,answer=null,orientation=0,previous=-1;
 const circle=(x,y,r,fill,stroke='#69866a')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2"/>';
 const line=(x,y,a,b,c='#3d535d')=>'<path d="M'+x+' '+y+'L'+a+' '+b+'" stroke="'+c+'" stroke-width="3" fill="none"/>';
 const ellipse=(x,y,rx,ry,f,rot=0)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'" fill="'+f+'" stroke="#74847a" stroke-width="2" transform="rotate('+rot+' '+x+' '+y+')"/>';
@@ -54,25 +55,55 @@ const ov=(x,y)=>ellipse(x,y,10,15,'#f1d49a');
 function draw(i){
 let g='',green='url(#green)',pink='url(#pink)',gold='url(#gold)';
 if(kind==='fusion'){let f=i<2?green:pink;g=(i%2?circle(250,210,105,f):'')+ring(5,105,f,43,72)+circle(250,210,i%2?48:30,'#f7f1e8');}
-if(kind==='sym'){g=i===0?ring(5,85,pink,48,75):i===1?ellipse(250,120,70,75,pink)+ellipse(165,215,42,75,pink,-40)+ellipse(335,215,42,75,pink,40)+ellipse(250,310,95,42,pink):ellipse(210,115,40,80,pink,-25)+ellipse(340,210,75,35,pink,20)+ellipse(195,300,65,35,pink,40);g+=circle(250,210,28,gold);g+='<path d="M250 25V395" stroke="#b32626" stroke-width="3" stroke-dasharray="9 6" transform="rotate('+angle+' 250 210)"/>';}
+if(kind==='sym'){g=i===0?ring(5,85,pink,48,75):i===1?ellipse(250,120,70,75,pink)+ellipse(165,215,42,75,pink,-40)+ellipse(335,215,42,75,pink,40)+ellipse(250,310,95,42,pink):ellipse(210,115,40,80,pink,-25)+ellipse(340,210,75,35,pink,20)+ellipse(195,300,65,35,pink,40);g+=circle(250,210,28,gold);g='<g transform="rotate('+orientation+' 250 210)">'+g+'</g>';g+='<path d="M250 25V395" stroke="#b32626" stroke-width="3" stroke-dasharray="9 6" transform="rotate('+(angle+90)+' 250 210)"/>';}
 if(kind==='andro'){g=ring(5,135,pink,35,60);if(i<2){g+=ring(5,88,gold,13,22);if(i===1)g+=ring(5,55,gold,11,18,36);g+=circle(250,210,22,green);}else{for(let j=0;j<10;j++){let x=100+j*32,y=120+(j%2)*18;g+=line(x,y+20,i===2?250:j===9?388:235,310,'#b48b39')+ellipse(x,y,10,20,gold);}g+=line(235,310,235,365,'#b48b39');}}
 if(kind==='gyn'){let xs=i===0?[250]:i===1?[125,250,375]:[250];for(let x of xs){g+=ellipse(x,270,i===2?100:43,65,green)+line(x,205,x,100,'#69866a')+ellipse(x,95,22,9,green);}if(i===2){g+=circle(250,270,48,'#f7f1e8');for(let a of [0,120,240]){let t=a*Math.PI/180;g+=line(250,270,250+48*Math.cos(t),270+48*Math.sin(t));}}}
 if(kind==='plac'){g=ellipse(250,210,130,145,green)+ellipse(250,210,110,125,'#fff7e6');if(i===0){g+=line(150,145,150,275,'#69866a');for(let y of [160,210,260])g+=ov(165,y);}if(i===1){for(let a of [0,120,240]){let t=a*Math.PI/180;g+=ov(250+95*Math.cos(t),210+95*Math.sin(t));}}if(i===2||i===3){g+=circle(250,210,22,green);for(let a of [0,120,240]){let t=a*Math.PI/180;if(i===2)g+=line(250,210,250+110*Math.cos(t),210+125*Math.sin(t),'#69866a');g+=ov(250+35*Math.cos(t+.5),210+35*Math.sin(t+.5));}}if(i===4){g+=line(250,330,250,300,'#69866a')+ov(250,285);}}
 if(kind==='sex'||kind==='quiz'){g=ellipse(250,330,65,10,green)+line(250,340,250,390,'#69866a');if(kind==='sex'||i>0){g+=ellipse(155,250,40,100,kind==='quiz'&&i===2?pink:green,-45)+ellipse(345,250,40,100,kind==='quiz'&&i===2?pink:green,45);}if(kind==='sex'||i>1)g+=ellipse(165,190,40,100,pink,-25)+ellipse(335,190,40,100,pink,25);if(kind==='quiz'||i===0||i===1){for(let x of [205,295])g+=line(x,320,x,170,'#b48b39')+ellipse(x,160,12,24,gold);}if(kind==='quiz'||i===0||i===2)g+=ellipse(250,270,35,55,green)+line(250,215,250,100,'#69866a')+ellipse(250,95,22,8,green);}
 $('drawing').innerHTML=g;
 }
-function render(){draw(current);$('result').textContent=target===null?names[current]:kind==='quiz'?'Identifica el tipus de periant representat.':'Construeix: '+names[target];$('detail').textContent=target===null?details[current]:'';$('feedback').textContent='';$('choices').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===current&&!(kind==='quiz'&&target!==null))));}
-names.forEach((n,i)=>{let b=document.createElement('button');b.textContent=n;b.onclick=()=>{if(kind==='quiz'&&target!==null){$('feedback').textContent=i===target?'Correcte! '+details[i]:'Torna-ho a provar.';}else{current=i;render();}};$('choices').append(b);});
-$('challenge').onclick=()=>{target=Math.floor(Math.random()*names.length);if(kind==='quiz')current=target;render();};
-$('check').onclick=()=>{$('feedback').textContent=target===null?'Activa un repte.':current===target?'Correcte! '+details[current]:'Torna-ho a provar.';};
-$('free').onclick=()=>{target=null;render();};
-if(kind==='quiz')$('check').hidden=true;
-if(kind==='sym'){$('angle').hidden=false;$('angle').oninput=e=>{angle=Number(e.target.value);draw(current);};}
+function render(){
+  draw(current);
+  $('result').textContent=target===null?names[current]:'Quina simetria presenta aquesta flor?';
+  $('detail').textContent=target===null?details[current]:'Gira el pla vermell i cerca els plans de simetria. Després selecciona una resposta.';
+  $('feedback').textContent='';
+  $('check').hidden=target===null;
+  $('free').hidden=target===null;
+  $('choices').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===(target===null?current:answer))));
+}
+names.forEach((n,i)=>{
+  const b=document.createElement('button');
+  b.textContent=n;
+  b.onclick=()=>{
+    if(target===null){current=i;orientation=0;render();}
+    else{answer=i;render();}
+  };
+  $('choices').append(b);
+});
+$('challenge').onclick=()=>{
+  const choices=[0,1,2].filter(i=>i!==previous);
+  current=choices[Math.floor(Math.random()*choices.length)];
+  previous=current;
+  target=current;
+  answer=null;
+  orientation=Math.floor(Math.random()*180);
+  angle=0;$('angle').value=0;
+  render();
+};
+$('check').onclick=()=>{
+  if(answer===null){$('feedback').textContent='Selecciona una resposta.';return;}
+  if(answer!==target){$('feedback').textContent='Encara no. Compara les dues meitats a diferents angles.';return;}
+  $('feedback').textContent='Correcte! '+details[target];
+};
+$('free').onclick=()=>{target=null;answer=null;orientation=0;render();};
+$('angle').hidden=false;
+$('angle').oninput=e=>{angle=Number(e.target.value);draw(current);};
+
 render();
 
 </script>
 <script>
-window.flower3DState=()=>({kind:'flower',sym:current,plane:angle,stam:5,view:'top'});
+window.flower3DState=()=>({kind:'flower',sym:current,plane:angle,rotation:-orientation*Math.PI/180,stam:5,view:'top'});
 </script>
 
 <style>
@@ -97,13 +128,13 @@ if(svg && window.flower3DState){
   wrap.append(host,tools);
   host.hidden=true;
   svg.before(wrap);
-  let viewer=null,mode3d=true;
+  let viewer=null;
   const status=document.createElement('small');
   status.textContent='Carregant model 3D… (versió 4)';
   tools.append(status);
   const button=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;tools.append(b);return b;};
   try{
-    const engine=await import('./floral-3d.js?v=4');
+    const engine=await import('./floral-3d.js?v=5');
     wrap.hidden=false;
     host.hidden=false;
     svg.classList.add('flora3d-hidden');
@@ -111,17 +142,10 @@ if(svg && window.flower3DState){
     button('Frontal',()=>viewer.fit('top'));
     button('Lateral',()=>viewer.fit('side'));
     button('3D',()=>viewer.fit('oblique'));
-    const toggle=button('Esquema 2D',()=>{
-      mode3d=!mode3d;
-      svg.classList.toggle('flora3d-hidden',mode3d);
-      host.hidden=!mode3d;
-      toggle.textContent=mode3d?'Esquema 2D':'Model 3D';
-      if(mode3d){viewer.update(true);}
-    });
-    status.textContent='Model 3D didàctic · Arrossega per girar (v4)';
+    status.textContent='Arrossega per girar · Roda per ampliar';
     tools.append(status);
     let queued=false;
-    const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;if(mode3d)viewer.update();});};
+    const schedule=()=>{if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;viewer.update();});};
     new MutationObserver(schedule).observe(svg,{childList:true,subtree:true,attributes:true});
     document.addEventListener('input',schedule);
     document.addEventListener('click',schedule);
