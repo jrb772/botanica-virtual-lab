@@ -85,6 +85,77 @@ function whorl(parent,{n=5,color='pink',fusion=0,base=0,outer=false,sym=0,offset
     tube(parent,vein,.009*scale,mat(new T.Color(c).lerp(new T.Color(0xf5dfb8),.25)),id);
   }
 }
+// Isolated whorls: the fusion boundary is shared by the tube and all five lobes.
+// No separate overlapping surfaces at the junction.
+function isolatedWhorl(parent,color,fusion,id){
+  const n=5, steps=24, rows=32, tubeRows=24;
+  const f=Math.max(0,Math.min(.9,Number(fusion)||0));
+  const green=color==='green', c=palette[color];
+  const baseR=.27;
+  const tubeR=baseR+(green?.40:.67)*f;
+  const tubeH=(green?1.32:1.75)*f;
+  const length=(green?1.20:1.62)*(1-.79*f);
+  const halfSector=Math.PI/n;
+  const pos=[],col=[],idx=[];
+  function vertex(r,a,y,u,v){
+    pos.push(r*Math.cos(a),y,r*Math.sin(a));
+    const shade=tone(c,u,v);col.push(shade.r,shade.g,shade.b);
+    return pos.length/3-1;
+  }
+  function quad(a,b,c,d){idx.push(a,b,d,b,c,d);}
+  const rim=[];
+  if(f>0){
+    // Closed angular rings (no duplicate seam vertices).
+    const count=n*steps;
+    let last=null;
+    for(let i=0;i<=tubeRows;i++){
+      const u=i/tubeRows, ring=[];
+      const r=baseR+(tubeR-baseR)*Math.pow(u,1.25);
+      for(let j=0;j<count;j++){
+        const a=-halfSector+j*TAU/count;
+        ring.push(vertex(r,a,tubeH*u,f*u,(j%steps)/steps));
+      }
+      if(last)for(let j=0;j<count;j++){const k=(j+1)%count;quad(last[j],ring[j],ring[k],last[k]);}
+      last=ring;
+    }
+    rim.push(...last);
+  }
+  for(let k=0;k<n;k++){
+    const a=k*TAU/n;
+    let last=null;
+    if(f>0)last=Array.from({length:steps+1},(_,j)=>rim[(k*steps+j)%(n*steps)]);
+    for(let i=f>0?1:0;i<=rows;i++){
+      const u=i/rows, row=[];
+      // Angular width never exceeds its own sector. In fused models
+      // the entire basal edge belongs to the continuous tube.
+      const blade=Math.pow(Math.sin(Math.PI*u),green?.9:.55);
+      const root=f>0?halfSector:.075;
+      const tip=green?.012:.10;
+      const maxWidth=halfSector*(green?.66:.91);
+      const width=root*(1-u)+tip*u+maxWidth*blade*(f>0?.55:.90);
+      const w=Math.min(halfSector*.985,width);
+      for(let j=0;j<=steps;j++){
+        const v=j/steps,q=2*v-1;
+        const r=tubeR+length*Math.pow(u,.82)-(green?.08:.14)*q*q*Math.sin(Math.PI*u);
+        // Keep the entire joined edge exactly at the rim; introduce
+        // curvature and subtle edge relief only in the free blade.
+        const y=tubeH+(green?.48:.73)*Math.sin(Math.PI*u*.68)*(1-f*.62)
+          +(green?.10:.17)*q*q*Math.sin(Math.PI*u)
+          +.018*Math.cos(q*3*Math.PI)*Math.sin(Math.PI*u);
+        row.push(vertex(r,a+q*w,y,f+(1-f)*u,v));
+      }
+      if(last)for(let j=0;j<steps;j++)quad(last[j],row[j],row[j+1],last[j+1]);
+      last=row;
+    }
+  }
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(col,3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return mesh(parent,geo,petalMat,id);
+}
+
 function stamens(parent,n=10,base=0,mode='free',cut=false,id='androceu'){
   if(!n)return;
   if(mode==='mono'||mode==='di'){
@@ -239,8 +310,8 @@ export function mount(host,getState,onPart){
     camera.position.copy(focus).add(new T.Vector3(radius*Math.sin(phi)*Math.sin(theta),radius*Math.cos(phi),radius*Math.sin(phi)*Math.cos(theta)));
     camera.lookAt(focus);renderer.render(scene,camera);
   }
-  function fit(view='oblique'){
-    theta=0;phi=view==='top'?.015:view==='side'?Math.PI/2:1.02;
+  function fit(view='oblique',preserveOrbit=false){
+    if(!preserveOrbit){theta=0;phi=view==='top'?.015:view==='side'?Math.PI/2:1.02;}
     group.updateMatrixWorld(true);
     const points=[];
     group.traverseVisible(o=>{
@@ -276,7 +347,7 @@ export function mount(host,getState,onPart){
     scene.remove(group);group=new T.Group();scene.add(group);
     if(c.kind==='whorls'){
       for(const [x,color,fusion,id] of [[-2.1,'green',c.cf,'calze'],[2.1,'pink',c.pf,'corolla']]){
-        const w=new T.Group();w.position.x=x;group.add(w);whorl(w,{color,fusion,outer:color==='green',id,scale:.82});
+        const w=new T.Group();w.position.x=x;group.add(w);isolatedWhorl(w,color,fusion,id);
       }
     }else if(c.kind==='stamen'||c.kind==='anther')anther(group,c.kind==='anther');
     else if(c.kind==='ovary')ovary(group,{kind:c.gyn,plac:c.plac,section:c.section,large:true});
@@ -294,7 +365,7 @@ export function mount(host,getState,onPart){
       tube(group,[polar(2.8,a,2.08),polar(0,a,2.08),polar(-2.8,a,2.08)],.025,mat(0xaf323d),'plane');
     }
     const v=c.view||'oblique',next=c.kind+'|'+v+'|'+(c.exploded||false)+'|'+(c.section||'');
-    if(next!==viewKey||force){viewKey=next;fit(v);}else cameraUpdate();
+    if(next!==viewKey||force){viewKey=next;fit(v);}else if(c.kind==='whorls')fit(v,true);else cameraUpdate();
   }
   function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();fit(getState().view||'oblique');}
   const pointers=new Map();
