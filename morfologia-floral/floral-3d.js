@@ -184,7 +184,7 @@ function flower(parent,c){
   whorl(a,{n:c.outer==='none'?0:5,color:c.outer||'green',outer:true,fusion:c.cf||0,offset:Math.PI/5,sym:c.sym||0,cut,id:'calze'});
   whorl(b,{n:c.inner==='none'?0:5,color:c.inner||'pink',fusion:c.pf||0,sym:c.sym||0,cut,id:'corolla'});
   stamens(s,c.stam??10,0,c.stamMode||'free',cut);
-  ovary(g,{kind:c.gyn||'sync',plac:c.plac||'axial',section:cut?'long':'none'});
+  ovary(g,{kind:c.plane!==undefined?'mono':c.gyn||'sync',plac:c.plac||'axial',section:cut?'long':'none'});
 }
 function anther(parent,section){
   if(!section){
@@ -245,7 +245,12 @@ export function mount(host,getState,onPart){
     else if(c.kind==='andro'){
       stamens(group,c.stam,0,c.stamMode);
       ell(group,0,-.06,0,.57,.10,.57,materials.green,'receptacle');
-    }else flower(group,c);
+    }else {
+      const floral=new T.Group();
+      group.add(floral);
+      flower(floral,c);
+      floral.rotation.y=c.rotation||0;
+    }
     if(c.plane!==undefined){
       const a=c.plane*Math.PI/180;
       tube(group,[polar(2.8,a,2.08),polar(0,a,2.08),polar(-2.8,a,2.08)],.025,mat(0xaf323d),'plane');
