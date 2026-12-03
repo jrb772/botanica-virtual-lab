@@ -8,10 +8,11 @@
     @import url("https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;600;700&display=swap");
     *{box-sizing:border-box}
     [hidden]{display:none!important}
-    html,body{margin:0;width:100%;height:100%;background:transparent}
-    body{color:#3d535d;font:clamp(14px,3.6dvh,26px) Inconsolata,monospace}
+    html,body{margin:0;width:100%;height:100%;background:transparent;overflow:hidden}
+    body{color:#3d535d;font:clamp(13px,3.2vmin,26px),monospace}
     main{
-      height:100dvh;
+      height:100%;
+      min-height:0;
       display:grid;
       grid-template-rows:minmax(0,1fr) auto auto;
       gap:clamp(3px,1dvh,9px);
@@ -26,7 +27,9 @@
     }
     #model{flex:1;min-height:0;min-width:0;width:100%;position:relative;touch-action:none}
     #model canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
-    #model svg{width:100%;height:100%;display:block}
+    #model svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+    #model.is-3d svg,#model svg[hidden]{display:none!important}
+    #model{overflow:hidden}
     #views{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;padding-top:3px}
     button{font:inherit;color:inherit;background:#f7f1e8b3;border:1px solid #718288;border-radius:20px;padding:.32em .65em;cursor:pointer;touch-action:manipulation;white-space:nowrap;line-height:1.15}
     button:hover,button:focus-visible{background:#e2ead7}
@@ -54,7 +57,7 @@
       html,body{overflow:hidden}
     }
     @media(max-width:500px){
-      body{font-size:clamp(13px,3.3dvh,22px)}
+      body{font-size:clamp(12px,3.2vmin,22px)}
       footer{grid-template-columns:1fr;gap:3px}
       #actions{justify-content:center}
       #message{text-align:center}
@@ -228,8 +231,9 @@ const svg=model.querySelector('svg');
 const controls=document.getElementById('views');
 const add=(label,fn,aria)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(aria)b.setAttribute('aria-label',aria);b.onclick=fn;controls.append(b);};
 try{
-  const engine=await import('./floral-3d.js?v=11');
-  svg.hidden=true;
+  const engine=await import('./floral-3d.js?v=12');
+  svg.setAttribute('hidden','');
+  model.classList.add('is-3d');
   const viewer=engine.mount(model,window.flower3DState);
   window.setFloralViewer(viewer);
   add('Frontal',()=>viewer.fit('top'));
@@ -238,8 +242,10 @@ try{
   add('+',()=>viewer.zoom(.82),'Amplia el model');
   add('−',()=>viewer.zoom(1.22),'Redueix el model');
   const hint=document.createElement('small');hint.textContent='Arrossega per girar';controls.append(hint);
+  requestAnimationFrame(()=>viewer.fit('oblique'));
 }catch(err){
-  svg.hidden=false;
+  model.classList.remove('is-3d');
+  svg.removeAttribute('hidden');
   model.querySelectorAll('canvas').forEach(c=>c.remove());
   controls.textContent='Model 3D no disponible.';
   console.warn(err);
